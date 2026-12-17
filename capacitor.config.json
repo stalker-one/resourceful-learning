@@ -1,0 +1,9 @@
+{
+  "appId": "uk.co.resourcefullearning.app",
+  "appName": "Resourceful Learning",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  }
+}

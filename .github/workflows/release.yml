@@ -1,0 +1,127 @@
+name: Release Android, iOS & PWA App
+
+on:
+  push:
+    branches:
+      - release
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies and build PWA
+        run: |
+          npm install
+          npm run build
+          tar -czf ResourcefulLearning-Web-PWA.tar.gz dist server.js package.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-pwa-bundle
+          path: ResourcefulLearning-Web-PWA.tar.gz
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build web assets
+        run: |
+          npm install
+          npm run build
+
+      - name: Generate Capacitor Android project & build APK
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../ResourcefulLearning-Android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: ResourcefulLearning-Android.apk
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build web assets
+        run: |
+          npm install
+          npm run build
+
+      - name: Generate Capacitor iOS project & build IPA
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap add ios
+          npx cap sync ios
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/App.app
+          zip -r ResourcefulLearning-iOS-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ResourcefulLearning-iOS-unsigned.ipa
+
+  create-github-release:
+    needs: [build-pwa, build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish GitHub Release with Android, iOS & PWA packages
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: Resourceful Learning Mobile Release (${{ github.run_number }})
+          generate_release_notes: true
+          files: |
+            artifacts/android-apk/ResourcefulLearning-Android.apk
+            artifacts/ios-ipa/ResourcefulLearning-iOS-unsigned.ipa
+            artifacts/web-pwa-bundle/ResourcefulLearning-Web-PWA.tar.gz
