@@ -8,7 +8,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'shakespeare',
     categoryLabel: 'Shakespeare',
     summary: 'Ambition, guilt, fate and the corrupting pull of unchecked power in medieval Scotland.',
-    bannerImage: '/src/assets/images/macbeth_hero_1797508794299.jpg',
+    bannerImage: '/src/assets/images/macbeth_hero.png',
   },
   {
     slug: 'romeo-and-juliet',
@@ -17,6 +17,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'shakespeare',
     categoryLabel: 'Shakespeare',
     summary: 'Love, family feud, fate and youthful impulsiveness in Verona.',
+    bannerImage: '/src/assets/images/eng_romeo.png',
   },
   {
     slug: 'the-tempest',
@@ -25,6 +26,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'shakespeare',
     categoryLabel: 'Shakespeare',
     summary: 'Power, colonialism, magic and forgiveness on an enchanted island.',
+    bannerImage: '/src/assets/images/eng_tempest.png',
   },
   {
     slug: 'a-christmas-carol',
@@ -33,6 +35,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'nineteenth-century',
     categoryLabel: '19th-Century Novel',
     summary: 'Social responsibility, redemption and Victorian poverty through Scrooge’s transformation.',
+    bannerImage: '/src/assets/images/eng_carol.png',
   },
   {
     slug: 'pride-and-prejudice',
@@ -41,6 +44,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'nineteenth-century',
     categoryLabel: '19th-Century Novel',
     summary: 'Class, marriage, first impressions and social expectations in Regency England.',
+    bannerImage: '/src/assets/images/eng_pride.png',
   },
   {
     slug: 'an-inspector-calls',
@@ -49,6 +53,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'modern',
     categoryLabel: 'Modern Text',
     summary: 'Collective responsibility, class hypocrisy and generational change in 1912 Brumley.',
+    bannerImage: '/src/assets/images/eng_inspector.png',
   },
   {
     slug: 'power-and-conflict',
@@ -57,6 +62,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'poetry',
     categoryLabel: 'Poetry',
     summary: 'Compare Ozymandias, London, Exposure, Remains and Kamikaze across key themes.',
+    bannerImage: '/src/assets/images/eng_macbeth.png',
   },
 ];
 

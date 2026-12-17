@@ -2,23 +2,14 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
-  Calculator,
-  Calendar,
   CheckCircle2,
-  Clock,
   Gamepad2,
-  Lightbulb,
-  Play,
-  RotateCcw,
+  Lock,
   Shuffle,
-  Sparkles,
-  Target,
   Trophy,
   Users,
   Volume2,
   X,
-  Zap,
 } from 'lucide-react';
 import { TOPICS } from '../data/curriculum';
 import { BUZZ_OFF_WORDS, DAILY_5_QUESTIONS, WORD_SHIFT_PUZZLES } from '../data/rewardsAndGames';
@@ -59,7 +50,7 @@ export const ExploreView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 pb-6">
+    <div className="space-y-4 sm:space-y-5 pb-6 min-w-0">
       <div className="flex flex-col gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
@@ -70,7 +61,7 @@ export const ExploreView: React.FC = () => {
           </p>
         </div>
 
-        {/* Segmented Control */}
+        {/* Segmented Control matching PDF p.34-35 */}
         <div className="grid grid-cols-3 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           {(
             [
@@ -82,9 +73,9 @@ export const ExploreView: React.FC = () => {
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-2 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                 tab === item.id
-                  ? 'bg-[#0056D2] text-white'
+                  ? 'bg-[#0056D2] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-[#0D1B3E]'
               }`}
             >
@@ -94,206 +85,219 @@ export const ExploreView: React.FC = () => {
         </div>
       </div>
 
-      {/* Featured Game Hero */}
+      {/* Featured Game Banner on All tab (PDF p.34 left) */}
       {tab === 'all' && (
-        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-[#0B1F52] via-[#1D4ED8] to-[#3B82F6] text-white flex flex-col">
-          <SafeAssetImage
-            src={RL_ASSETS.megamindBanner}
-            alt="RL MegaMind"
-            className="w-full h-36 object-cover"
-          />
-          <div className="p-5 flex flex-col justify-between space-y-3">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-200">
-                Featured Game
-              </span>
-              <h2 className="font-display text-xl font-extrabold mt-0.5">RL MegaMind</h2>
-              <p className="text-xs text-sky-100 mt-1">
-                Beat your maths personal best ({state.bestScores.megamind} pts) in a 45-second sprint.
-              </p>
+        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-[#0B1F52] via-[#1D4ED8] to-[#3B82F6] text-white shadow-sm">
+          <div className="grid grid-cols-[1fr_140px] min-[375px]:grid-cols-[1fr_165px] items-stretch">
+            <div className="p-4 flex flex-col justify-between gap-2.5 min-w-0">
+              <div>
+                <span className="inline-block px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-bold uppercase tracking-wider text-sky-100">
+                  Featured Game
+                </span>
+                <h2 className="font-display text-lg sm:text-xl font-extrabold mt-1">MegaMind</h2>
+                <p className="text-[11px] sm:text-xs text-sky-100 leading-snug">
+                  Beat your maths personal best ({state.bestScores.megamind} pts).
+                </p>
+              </div>
+              <button
+                onClick={() => setOverlay({ type: 'game', gameId: 'megamind' })}
+                className="self-start min-h-[38px] px-3.5 py-1.5 rounded-full bg-white text-[#0056D2] font-bold text-xs inline-flex items-center gap-1.5 hover:bg-sky-50 whitespace-nowrap"
+              >
+                <span>Play now</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <button
-              onClick={() => setOverlay({ type: 'game', gameId: 'megamind' })}
-              className="self-start min-h-[42px] px-4 py-2 rounded-xl bg-white text-[#0056D2] font-bold text-xs inline-flex items-center gap-2 hover:bg-sky-50"
-            >
-              <span>Play now</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <SafeAssetImage
+              src={RL_ASSETS.megamindBanner}
+              alt="RL MegaMind"
+              className="w-full h-full min-h-[132px] object-cover"
+            />
           </div>
         </div>
       )}
 
-      {/* GAMES SECTION */}
+      {/* Your Study Toolkit Hero on Tools tab (PDF p.35) */}
+      {tab === 'tools' && (
+        <div className="rounded-3xl bg-gradient-to-r from-[#EFF6FF] to-[#DBEAFE] dark:from-slate-800 dark:to-slate-900 border border-sky-200/80 dark:border-slate-700 p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0D1B3E] dark:text-white">
+              Your Study Toolkit
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
+              Practical tools to revise smarter, check your progress and plan ahead.
+            </p>
+          </div>
+          <SafeAssetImage
+            src={RL_ASSETS.studyToolkit}
+            alt="Study Toolkit"
+            className="w-20 h-14 sm:w-24 sm:h-16 object-contain shrink-0"
+          />
+        </div>
+      )}
+
+      {/* GAMES SECTION (PDF p.34) */}
       {(tab === 'all' || tab === 'games') && (
-        <section className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
-              Learning games
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1.5">
+              <Gamepad2 className="w-4 h-4 text-[#0056D2]" />
+              <span>{tab === 'games' ? 'Available games' : 'Learning games'}</span>
             </h2>
             <button
               onClick={() => setJoinCodeModal(true)}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0056D2] dark:text-sky-400 inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0056D2] dark:text-sky-400 inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Users className="w-4 h-4" />
+              <Users className="w-3.5 h-3.5" />
               <span>Join a game</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5">
-            <button
-              onClick={() => setOverlay({ type: 'game', gameId: 'buzz-off' })}
-              className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors flex flex-col"
-            >
-              <SafeAssetImage src={RL_ASSETS.buzzOffBanner} alt="Buzz Off" className="w-full h-36 object-cover" />
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
-                    Buzz Off
+          <div className="space-y-2.5">
+            {[
+              {
+                id: 'megamind' as const,
+                title: 'MegaMind',
+                desc: 'Beat your maths personal best.',
+                banner: RL_ASSETS.megamindBanner,
+                meta: `Best: ${state.bestScores.megamind} pts · Single & Multiplayer`,
+              },
+              {
+                id: 'buzz-off' as const,
+                title: 'Buzz Off',
+                desc: 'Put your spelling skills to the test.',
+                banner: RL_ASSETS.buzzOffBanner,
+                meta: `Best: ${state.bestScores.buzzOff} pts · Single & Multiplayer`,
+              },
+              {
+                id: 'word-shift' as const,
+                title: 'Word Shift',
+                desc: 'Change one letter at a time.',
+                banner: RL_ASSETS.wordShiftBanner,
+                meta: state.bestScores.wordShiftMoves
+                  ? `Best: ${state.bestScores.wordShiftMoves} moves`
+                  : 'Single Player · Word ladder',
+              },
+            ].map((game) => (
+              <button
+                key={game.id}
+                onClick={() => setOverlay({ type: 'game', gameId: game.id })}
+                className="w-full rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors p-2.5 flex items-center gap-3 min-w-0"
+              >
+                <SafeAssetImage
+                  src={game.banner}
+                  alt={game.title}
+                  className="w-28 min-[375px]:w-36 h-20 rounded-xl object-cover shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-display font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white truncate">
+                    {game.title}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    Put your spelling skills to the test with audio clues.
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-2">
+                    {game.desc}
                   </p>
-                </div>
-                <div className="mt-3 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                  Best: {state.bestScores.buzzOff} pts · Single &amp; Multiplayer
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => setOverlay({ type: 'game', gameId: 'megamind' })}
-              className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors flex flex-col"
-            >
-              <SafeAssetImage src={RL_ASSETS.megamindBanner} alt="MegaMind" className="w-full h-36 object-cover" />
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
-                    MegaMind
+                  <div className="mt-1.5 text-[11px] font-semibold text-[#0056D2] dark:text-sky-400 truncate">
+                    {game.meta}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    Beat your maths personal best against the clock.
-                  </p>
                 </div>
-                <div className="mt-3 text-xs font-semibold text-[#0056D2] dark:text-sky-400">
-                  Best: {state.bestScores.megamind} pts · Single Player
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => setOverlay({ type: 'game', gameId: 'word-shift' })}
-              className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors flex flex-col"
-            >
-              <div className="h-36 bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-600 p-4 flex flex-col justify-center items-center text-white font-mono-num">
-                <div className="text-xs tracking-widest opacity-80">WORD LADDER</div>
-                <div className="mt-1 text-lg font-extrabold tracking-widest">HEAD → TEAL</div>
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
-                    Word Shift
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    Change one letter at a time to reach the target word.
-                  </p>
-                </div>
-                <div className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {state.bestScores.wordShiftMoves
-                    ? `Best: ${state.bestScores.wordShiftMoves} moves`
-                    : 'Single Player'}
-                </div>
-              </div>
-            </button>
+                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mr-1" />
+              </button>
+            ))}
           </div>
 
-          {tab === 'games' && (
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-xs font-semibold text-purple-600">Coming soon</div>
-                <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
-                  Suspect!
-                </div>
-                <div className="text-xs text-slate-500">
-                  Social deduction revision game — work out who isn’t telling the truth.
-                </div>
+          {/* Coming soon: Suspect! (PDF p.34 right) */}
+          <div className="rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 flex items-center gap-3 min-w-0">
+            <SafeAssetImage
+              src={RL_ASSETS.suspectBanner}
+              alt="Suspect!"
+              className="w-28 min-[375px]:w-36 h-20 rounded-xl object-cover shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 inline-flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                <span>Coming soon</span>
               </div>
-              <button
-                onClick={() => setNotifySuspect(!notifySuspect)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white whitespace-nowrap"
-              >
-                {notifySuspect ? 'Notified ✓' : 'Notify me'}
-              </button>
+              <div className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+                Suspect!
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                Work out who’s not telling the truth.
+              </div>
             </div>
-          )}
+            <button
+              onClick={() => setNotifySuspect(!notifySuspect)}
+              className="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-[#0D1B3E] dark:text-white whitespace-nowrap shrink-0"
+            >
+              {notifySuspect ? 'Notified' : 'Notify me'}
+            </button>
+          </div>
         </section>
       )}
 
-      {/* TOOLS SECTION */}
+      {/* TOOLS SECTION (PDF p.35) */}
       {(tab === 'all' || tab === 'tools') && (
-        <section className="space-y-4">
-          <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
+        <section className="space-y-3.5">
+          <h2 className="font-display text-base sm:text-lg font-bold text-[#0D1B3E] dark:text-white">
             Study tools
           </h2>
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {[
               {
                 id: 'test-me' as const,
                 title: 'Test Me in 5',
-                desc: 'A five-minute mixed knowledge check.',
-                icon: Clock,
-                color: 'bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400',
+                desc: 'A five-minute knowledge check.',
+                art: RL_ASSETS.toolTest5,
               },
               {
                 id: 'roulette' as const,
                 title: 'Revision Roulette',
                 desc: 'Not sure what to revise? Let chance decide.',
-                icon: Shuffle,
-                color: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+                art: RL_ASSETS.toolRoulette,
               },
               {
                 id: 'grade-calc' as const,
                 title: 'Grade Calculator',
-                desc: 'Find out what marks you need to reach your target grade.',
-                icon: Calculator,
-                color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+                desc: 'Find marks needed for your target grade.',
+                art: RL_ASSETS.toolGrade,
               },
               {
                 id: 'exam-plan' as const,
                 title: 'My Exam Plan',
-                desc: 'Track exam dates and topic readiness.',
-                icon: Calendar,
-                color: 'bg-sky-50 text-[#0056D2] dark:bg-sky-950/50 dark:text-sky-400',
+                desc: 'Get organised for your exams.',
+                art: RL_ASSETS.toolExam,
               },
             ].map((tool) => (
               <button
                 key={tool.id}
                 onClick={() => setOverlay({ type: 'tool', toolId: tool.id })}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between gap-4 text-left transition-colors"
+                className="rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors flex flex-col min-w-0"
               >
-                <div className="flex items-center gap-3.5">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${tool.color}`}>
-                    <tool.icon className="w-6 h-6" />
-                  </div>
+                <SafeAssetImage
+                  src={tool.art}
+                  alt={tool.title}
+                  className="w-full h-24 object-cover"
+                />
+                <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1">
                   <div>
-                    <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
+                    <div className="font-display font-bold text-xs sm:text-sm text-[#0D1B3E] dark:text-white leading-tight">
                       {tool.title}
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400">{tool.desc}</div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug line-clamp-2">
+                      {tool.desc}
+                    </div>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
               </button>
             ))}
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#0056D2] text-white flex items-center justify-between gap-4">
-            <div>
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#0056D2] text-white flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <div className="font-bold text-sm">Suggest a tool or game</div>
               <div className="text-xs text-sky-100">Have an idea? We’d love to hear it.</div>
             </div>
             <button
               onClick={() => setSuggestModal(true)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-white text-[#0056D2] text-xs font-bold whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-full bg-white text-[#0056D2] text-xs font-bold whitespace-nowrap shrink-0"
             >
               Suggest now →
             </button>
@@ -389,20 +393,17 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
 }) => {
   const { state, setOverlay, awardUniqueXp, updateBestScore } = useRLStore();
 
-  // Buzz Off state
   const [wordIdx, setWordIdx] = useState(0);
   const [spellingInput, setSpellingInput] = useState('');
   const [buzzScore, setBuzzScore] = useState(0);
   const [buzzFeedback, setBuzzFeedback] = useState('');
 
-  // MegaMind state
   const [mmTime, setMmTime] = useState(45);
   const [mmScore, setMmScore] = useState(0);
   const [mmAns, setMmAns] = useState('');
   const [mmDone, setMmDone] = useState(false);
   const [mmQuestion, setMmQuestion] = useState(() => makeMathQ(state.profile.keyStage));
 
-  // Word Shift state
   const [puzzleIdx, setPuzzleIdx] = useState(0);
   const puzzle = WORD_SHIFT_PUZZLES[puzzleIdx];
   const [chain, setChain] = useState<string[]>([puzzle.start]);
@@ -446,7 +447,7 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
@@ -455,7 +456,7 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="font-display font-bold text-base">
+          <span className="font-display font-bold text-base truncate px-2">
             {gameId === 'buzz-off'
               ? 'Buzz Off · Spelling Bee'
               : gameId === 'megamind'
@@ -467,252 +468,261 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
 
         {/* BUZZ OFF */}
         {gameId === 'buzz-off' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-amber-600">
-                Word {wordIdx + 1} of {BUZZ_OFF_WORDS.length}
-              </span>
-              <span className="font-mono-num text-sm font-bold text-[#0056D2]">
-                Score: {buzzScore}
-              </span>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-center space-y-3">
-              <p className="text-sm font-medium text-[#0D1B3E] dark:text-white">
-                Clue: {BUZZ_OFF_WORDS[wordIdx].clue}
-              </p>
-              <button
-                onClick={() => speakWord(BUZZ_OFF_WORDS[wordIdx].word)}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>Hear word</span>
-              </button>
-              <div className="font-mono-num text-xs tracking-widest text-slate-500">
-                {BUZZ_OFF_WORDS[wordIdx].word[0]}
-                {' _ '.repeat(BUZZ_OFF_WORDS[wordIdx].word.length - 1)} ({BUZZ_OFF_WORDS[wordIdx].word.length} letters)
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <SafeAssetImage src={RL_ASSETS.buzzOffBanner} alt="Buzz Off" className="w-full h-32 object-cover" />
+            <div className="p-5 space-y-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-amber-600">
+                  Word {wordIdx + 1} of {BUZZ_OFF_WORDS.length}
+                </span>
+                <span className="font-mono-num text-sm font-bold text-[#0056D2]">
+                  Score: {buzzScore}
+                </span>
               </div>
-            </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const target = BUZZ_OFF_WORDS[wordIdx].word;
-                if (spellingInput.trim().toUpperCase() === target) {
-                  const nextScore = buzzScore + 30;
-                  setBuzzScore(nextScore);
-                  updateBestScore('buzzOff', nextScore);
-                  awardUniqueXp(`game:buzzoff:${wordIdx}`, 15);
-                  setBuzzFeedback('Spot on! +30 pts');
-                  setTimeout(() => {
-                    setBuzzFeedback('');
-                    setSpellingInput('');
-                    setWordIdx((i) => (i + 1) % BUZZ_OFF_WORDS.length);
-                  }, 900);
-                } else {
-                  setBuzzFeedback(`Not quite — correct spelling starts with ${target.slice(0, 3)}...`);
-                }
-              }}
-              className="space-y-3"
-            >
-              <input
-                type="text"
-                value={spellingInput}
-                onChange={(e) => setSpellingInput(e.target.value)}
-                placeholder="Type the spelling..."
-                className="w-full min-h-[48px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num uppercase text-center text-lg font-bold tracking-wider"
-              />
-              {buzzFeedback && (
-                <div className="text-xs text-center font-semibold text-[#0056D2] dark:text-sky-300">
-                  {buzzFeedback}
-                </div>
-              )}
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
-              >
-                Check Spelling
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* MEGAMIND */}
-        {gameId === 'megamind' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 text-center">
-            {!mmDone ? (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-num text-sm font-bold text-rose-600">
-                    {mmTime}s left
-                  </span>
-                  <span className="font-mono-num text-sm font-bold text-[#0056D2]">
-                    Score: {mmScore}
-                  </span>
-                </div>
-                <div className="py-6">
-                  <div className="text-xs text-slate-500 mb-2">Solve as fast as you can</div>
-                  <div className="font-display text-4xl font-extrabold text-[#0D1B3E] dark:text-white font-mono-num">
-                    {mmQuestion.text}
-                  </div>
-                </div>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (Number(mmAns.trim()) === mmQuestion.ans) {
-                      setMmScore((s) => s + 20);
-                      setMmQuestion(makeMathQ(state.profile.keyStage));
-                      setMmAns('');
-                    } else {
-                      setMmAns('');
-                    }
-                  }}
-                  className="space-y-3"
-                >
-                  <input
-                    autoFocus
-                    type="number"
-                    value={mmAns}
-                    onChange={(e) => setMmAns(e.target.value)}
-                    placeholder="Type answer..."
-                    className="w-full min-h-[50px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num text-2xl font-bold text-center"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full min-h-[48px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
-                  >
-                    Submit
-                  </button>
-                </form>
-              </>
-            ) : (
-              <div className="py-6 space-y-4">
-                <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
-                <h2 className="font-display text-2xl font-extrabold">Time’s Up!</h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Final Score: <strong>{mmScore} pts</strong> · Personal Best: {Math.max(mmScore, state.bestScores.megamind)} pts
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-center space-y-3">
+                <p className="text-sm font-medium text-[#0D1B3E] dark:text-white">
+                  Clue: {BUZZ_OFF_WORDS[wordIdx].clue}
                 </p>
                 <button
-                  onClick={() => {
-                    setMmScore(0);
-                    setMmTime(45);
-                    setMmDone(false);
-                    setMmQuestion(makeMathQ(state.profile.keyStage));
-                  }}
-                  className="w-full min-h-[46px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
+                  onClick={() => speakWord(BUZZ_OFF_WORDS[wordIdx].word)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5"
                 >
-                  Play Again
+                  <Volume2 className="w-4 h-4" />
+                  <span>Hear word</span>
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* WORD SHIFT */}
-        {gameId === 'word-shift' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                Target: {puzzle.target} (Par {puzzle.par} steps)
-              </div>
-              <button
-                onClick={() => {
-                  const next = (puzzleIdx + 1) % WORD_SHIFT_PUZZLES.length;
-                  setPuzzleIdx(next);
-                  setChain([WORD_SHIFT_PUZZLES[next].start]);
-                  setWsError('');
-                  setShowHint(false);
-                }}
-                className="text-xs font-semibold text-[#0056D2]"
-              >
-                Switch puzzle
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {chain.map((word, idx) => (
-                <span
-                  key={`${word}-${idx}`}
-                  className={`px-3 py-1.5 rounded-xl font-mono-num text-sm font-bold border ${
-                    word === puzzle.target
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  {word}
-                </span>
-              ))}
-            </div>
-
-            {chain[chain.length - 1] === puzzle.target ? (
-              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-center space-y-2">
-                <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                  Solved in {chain.length - 1} steps!
+                <div className="font-mono-num text-xs tracking-widest text-slate-500">
+                  {BUZZ_OFF_WORDS[wordIdx].word[0]}
+                  {' _ '.repeat(BUZZ_OFF_WORDS[wordIdx].word.length - 1)} ({BUZZ_OFF_WORDS[wordIdx].word.length} letters)
                 </div>
-                <button
-                  onClick={() => {
-                    updateBestScore('wordShiftMoves', chain.length - 1);
-                    awardUniqueXp(`game:wordshift:${puzzle.id}`, 25);
-                    setChain([puzzle.start]);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
-                >
-                  Play Again
-                </button>
               </div>
-            ) : (
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const nextWord = wsInput.trim().toUpperCase();
-                  const prev = chain[chain.length - 1];
-                  if (nextWord.length !== prev.length) {
-                    setWsError(`Word must be ${prev.length} letters long.`);
-                    return;
+                  const target = BUZZ_OFF_WORDS[wordIdx].word;
+                  if (spellingInput.trim().toUpperCase() === target) {
+                    const nextScore = buzzScore + 30;
+                    setBuzzScore(nextScore);
+                    updateBestScore('buzzOff', nextScore);
+                    awardUniqueXp(`game:buzzoff:${wordIdx}`, 15);
+                    setBuzzFeedback('Spot on! +30 pts');
+                    setTimeout(() => {
+                      setBuzzFeedback('');
+                      setSpellingInput('');
+                      setWordIdx((i) => (i + 1) % BUZZ_OFF_WORDS.length);
+                    }, 900);
+                  } else {
+                    setBuzzFeedback(`Not quite — correct spelling starts with ${target.slice(0, 3)}...`);
                   }
-                  let diffs = 0;
-                  for (let i = 0; i < prev.length; i++) if (prev[i] !== nextWord[i]) diffs++;
-                  if (diffs !== 1) {
-                    setWsError('Change exactly ONE letter from the previous word.');
-                    return;
-                  }
-                  if (!puzzle.validWords.has(nextWord)) {
-                    setWsError('Try a standard dictionary word in this ladder.');
-                    return;
-                  }
-                  setWsError('');
-                  setChain([...chain, nextWord]);
-                  setWsInput('');
                 }}
                 className="space-y-3"
               >
                 <input
                   type="text"
-                  maxLength={puzzle.start.length}
-                  value={wsInput}
-                  onChange={(e) => setWsInput(e.target.value)}
-                  placeholder={`Next ${puzzle.start.length}-letter word...`}
-                  className="w-full min-h-[46px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono-num uppercase text-center text-lg font-bold tracking-widest"
+                  value={spellingInput}
+                  onChange={(e) => setSpellingInput(e.target.value)}
+                  placeholder="Type the spelling..."
+                  className="w-full min-h-[48px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num uppercase text-center text-lg font-bold tracking-wider"
                 />
-                {wsError && <div className="text-xs text-rose-600 text-center">{wsError}</div>}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowHint(!showHint)}
-                    className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                {buzzFeedback && (
+                  <div className="text-xs text-center font-semibold text-[#0056D2] dark:text-sky-300">
+                    {buzzFeedback}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  className="w-full min-h-[48px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
+                >
+                  Check Spelling
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MEGAMIND */}
+        {gameId === 'megamind' && (
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden text-center">
+            <SafeAssetImage src={RL_ASSETS.megamindBanner} alt="RL MegaMind" className="w-full h-32 object-cover" />
+            <div className="p-5 space-y-5">
+              {!mmDone ? (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-num text-sm font-bold text-rose-600">
+                      {mmTime}s left
+                    </span>
+                    <span className="font-mono-num text-sm font-bold text-[#0056D2]">
+                      Score: {mmScore}
+                    </span>
+                  </div>
+                  <div className="py-5">
+                    <div className="text-xs text-slate-500 mb-2">Solve as fast as you can</div>
+                    <div className="font-display text-4xl font-extrabold text-[#0D1B3E] dark:text-white font-mono-num">
+                      {mmQuestion.text}
+                    </div>
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (Number(mmAns.trim()) === mmQuestion.ans) {
+                        setMmScore((s) => s + 20);
+                        setMmQuestion(makeMathQ(state.profile.keyStage));
+                        setMmAns('');
+                      } else {
+                        setMmAns('');
+                      }
+                    }}
+                    className="space-y-3"
                   >
-                    Hint
-                  </button>
+                    <input
+                      autoFocus
+                      type="number"
+                      value={mmAns}
+                      onChange={(e) => setMmAns(e.target.value)}
+                      placeholder="Type answer..."
+                      className="w-full min-h-[50px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num text-2xl font-bold text-center"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full min-h-[48px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
+                    >
+                      Submit
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="py-6 space-y-4">
+                  <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
+                  <h2 className="font-display text-2xl font-extrabold">Time’s Up!</h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                    Final Score: <strong>{mmScore} pts</strong> · Personal Best: {Math.max(mmScore, state.bestScores.megamind)} pts
+                  </p>
                   <button
-                    type="submit"
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#0056D2] text-white text-sm font-semibold"
+                    onClick={() => {
+                      setMmScore(0);
+                      setMmTime(45);
+                      setMmDone(false);
+                      setMmQuestion(makeMathQ(state.profile.keyStage));
+                    }}
+                    className="w-full min-h-[46px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
                   >
-                    Add Step
+                    Play Again
                   </button>
                 </div>
-                {showHint && <p className="text-xs text-slate-500 text-center">{puzzle.hint}</p>}
-              </form>
-            )}
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* WORD SHIFT */}
+        {gameId === 'word-shift' && (
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <SafeAssetImage src={RL_ASSETS.wordShiftBanner} alt="Word Shift" className="w-full h-32 object-cover" />
+            <div className="p-5 space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                  Target: {puzzle.target} (Par {puzzle.par} steps)
+                </div>
+                <button
+                  onClick={() => {
+                    const next = (puzzleIdx + 1) % WORD_SHIFT_PUZZLES.length;
+                    setPuzzleIdx(next);
+                    setChain([WORD_SHIFT_PUZZLES[next].start]);
+                    setWsError('');
+                    setShowHint(false);
+                  }}
+                  className="text-xs font-semibold text-[#0056D2]"
+                >
+                  Switch puzzle
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {chain.map((word, idx) => (
+                  <span
+                    key={`${word}-${idx}`}
+                    className={`px-3 py-1.5 rounded-xl font-mono-num text-sm font-bold border ${
+                      word === puzzle.target
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {word}
+                  </span>
+                ))}
+              </div>
+
+              {chain[chain.length - 1] === puzzle.target ? (
+                <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-center space-y-2">
+                  <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                    Solved in {chain.length - 1} steps!
+                  </div>
+                  <button
+                    onClick={() => {
+                      updateBestScore('wordShiftMoves', chain.length - 1);
+                      awardUniqueXp(`game:wordshift:${puzzle.id}`, 25);
+                      setChain([puzzle.start]);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+                  >
+                    Play Again
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const nextWord = wsInput.trim().toUpperCase();
+                    const prev = chain[chain.length - 1];
+                    if (nextWord.length !== prev.length) {
+                      setWsError(`Word must be ${prev.length} letters long.`);
+                      return;
+                    }
+                    let diffs = 0;
+                    for (let i = 0; i < prev.length; i++) if (prev[i] !== nextWord[i]) diffs++;
+                    if (diffs !== 1) {
+                      setWsError('Change exactly ONE letter from the previous word.');
+                      return;
+                    }
+                    if (!puzzle.validWords.has(nextWord)) {
+                      setWsError('Try a standard dictionary word in this ladder.');
+                      return;
+                    }
+                    setWsError('');
+                    setChain([...chain, nextWord]);
+                    setWsInput('');
+                  }}
+                  className="space-y-3"
+                >
+                  <input
+                    type="text"
+                    maxLength={puzzle.start.length}
+                    value={wsInput}
+                    onChange={(e) => setWsInput(e.target.value)}
+                    placeholder={`Next ${puzzle.start.length}-letter word...`}
+                    className="w-full min-h-[46px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono-num uppercase text-center text-lg font-bold tracking-widest"
+                  />
+                  {wsError && <div className="text-xs text-rose-600 text-center">{wsError}</div>}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowHint(!showHint)}
+                      className="min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                    >
+                      Hint
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 min-h-[44px] rounded-xl bg-[#0056D2] text-white text-sm font-semibold"
+                    >
+                      Add Step
+                    </button>
+                  </div>
+                  {showHint && <p className="text-xs text-slate-500 text-center">{puzzle.hint}</p>}
+                </form>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -726,26 +736,23 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
 }) => {
   const { state, setOverlay, awardUniqueXp } = useRLStore();
 
-  // Test Me in 5
   const [tmIdx, setTmIdx] = useState(0);
   const [tmPick, setTmPick] = useState('');
   const [tmScore, setTmScore] = useState(0);
   const [tmDone, setTmDone] = useState(false);
 
-  // Revision Roulette
   const [spinning, setSpinning] = useState(false);
   const [spunTopic, setSpunTopic] = useState(TOPICS[1]);
 
-  // Grade Calculator
   const [p1, setP1] = useState(58);
   const [p2, setP2] = useState(61);
   const [p3, setP3] = useState(54);
-  const totalMarks = p1 + p2 + p3; // out of 240
+  const totalMarks = p1 + p2 + p3;
   const estGrade =
     totalMarks >= 200 ? 9 : totalMarks >= 172 ? 8 : totalMarks >= 145 ? 7 : totalMarks >= 115 ? 6 : totalMarks >= 88 ? 5 : 4;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
@@ -754,7 +761,7 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="font-display font-bold text-base">
+          <span className="font-display font-bold text-base truncate px-2">
             {toolId === 'test-me'
               ? 'Test Me in 5'
               : toolId === 'roulette'
@@ -768,7 +775,7 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
 
         {/* TEST ME IN 5 */}
         {toolId === 'test-me' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
             {!tmDone ? (
               <>
                 <div className="flex items-center justify-between text-xs font-semibold text-violet-600">
@@ -874,14 +881,14 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
 
         {/* GRADE CALCULATOR */}
         {toolId === 'grade-calc' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white flex items-center justify-between">
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs text-sky-100">Estimated GCSE Grade</div>
-                <div className="font-display text-4xl font-extrabold tabular-nums">Grade {estGrade}</div>
+                <div className="font-display text-3xl sm:text-4xl font-extrabold tabular-nums">Grade {estGrade}</div>
               </div>
               <div className="text-right font-mono-num">
-                <div className="text-2xl font-bold">{totalMarks} / 240</div>
+                <div className="text-xl sm:text-2xl font-bold">{totalMarks} / 240</div>
                 <div className="text-xs text-sky-100">{Math.round((totalMarks / 240) * 100)}% total</div>
               </div>
             </div>
@@ -912,7 +919,7 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
         {/* MY EXAM PLAN */}
         {toolId === 'exam-plan' && (
           <div className="space-y-4">
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold text-[#0056D2]">GCSE Maths · Paper 1</div>
                 <div className="font-display text-3xl font-extrabold mt-0.5">42 days</div>
@@ -920,7 +927,7 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
               </div>
               <button
                 onClick={() => setOverlay({ type: 'planner' })}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 Open Planner
               </button>
@@ -932,13 +939,13 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
                   <button
                     key={t.id}
                     onClick={() => setOverlay({ type: 'topic', topicId: t.id })}
-                    className="w-full px-4 py-3.5 flex items-center justify-between text-left"
+                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left"
                   >
-                    <div>
-                      <div className="font-semibold text-sm">{t.title}</div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm truncate">{t.title}</div>
                       <div className="text-xs text-slate-500">{t.yearLabel}</div>
                     </div>
-                    <span className={`text-xs font-semibold ${done ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    <span className={`text-xs font-semibold whitespace-nowrap shrink-0 ${done ? 'text-emerald-600' : 'text-amber-600'}`}>
                       {done ? 'Exam Ready ✓' : 'Revise →'}
                     </span>
                   </button>

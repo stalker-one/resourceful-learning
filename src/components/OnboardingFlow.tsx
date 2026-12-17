@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Bell,
   BookOpen,
-  Calendar,
   Camera,
   Check,
   Clock,
@@ -13,7 +13,9 @@ import {
   MessageCircle,
   Sparkles,
   Target,
+  TrendingUp,
   Trophy,
+  Users,
   Zap,
 } from 'lucide-react';
 import { SUBJECTS, YEAR_OPTIONS } from '../data/curriculum';
@@ -53,7 +55,7 @@ export const OnboardingFlow: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Auto-advance splash after short delay if user is on splash phase
+  // Auto-advance splash after brief beat matching PDF page 4
   useEffect(() => {
     if (state.phase === 'splash') {
       const timer = setTimeout(() => setPhase('welcome'), 1400);
@@ -88,28 +90,50 @@ export const OnboardingFlow: React.FC = () => {
     }
   };
 
+  // PDF Page 4: Splash Screen
   if (state.phase === 'splash') {
     return (
-      <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-        <div className="w-full max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-white via-[#F4F8FF] to-[#E3EEFF] dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
-          <div className="flex flex-col items-center text-center animate-fade-in">
+      <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div
+          onClick={() => setPhase('welcome')}
+          className="w-full max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
+        >
+          {/* Soft Bottom Wave matching PDF p.4 */}
+          <svg
+            viewBox="0 0 430 160"
+            className="pointer-events-none absolute bottom-0 left-0 w-full h-36 opacity-90 dark:opacity-20"
+            preserveAspectRatio="none"
+          >
+            <path d="M0,70 C110,120 260,10 430,65 L430,160 L0,160 Z" fill="#DCEBFF" />
+            <path d="M0,105 C140,45 300,130 430,85 L430,160 L0,160 Z" fill="#E8F2FF" />
+          </svg>
+
+          <div className="relative z-10 flex flex-col items-center text-center">
             <SafeAssetImage
               src={RL_ASSETS.globeLogo}
               alt="Resourceful Learning"
-              className="w-28 h-28 rounded-3xl object-cover shadow-lg border border-slate-200 dark:border-slate-700 mb-6"
+              className="w-28 h-28 object-contain mb-5"
               fallbackLabel="RL"
             />
             <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
               Resourceful Learning
             </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-300">
               Learning, made simpler.
             </p>
+            <div className="mt-6 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#0056D2]" />
+              <span className="w-2 h-2 rounded-full bg-sky-200 dark:bg-slate-700" />
+              <span className="w-2 h-2 rounded-full bg-sky-200 dark:bg-slate-700" />
+            </div>
             <button
-              onClick={() => setPhase('welcome')}
-              className="mt-8 px-6 py-2.5 rounded-xl bg-[#0056D2] text-white text-sm font-semibold hover:bg-[#0046AD] transition-colors min-h-[44px]"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPhase('welcome');
+              }}
+              className="mt-8 px-6 py-2.5 rounded-full bg-[#0056D2] text-white text-sm font-semibold hover:bg-[#0046AD] transition-colors min-h-[44px]"
             >
-              Continue
+              Get started
             </button>
           </div>
         </div>
@@ -117,56 +141,98 @@ export const OnboardingFlow: React.FC = () => {
     );
   }
 
+  // PDF Page 5: Welcome Screen
   if (state.phase === 'welcome') {
     return (
-      <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-        <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-y-auto">
-          {/* Mobile Hero Header */}
-          <div className="bg-gradient-to-br from-[#EDF4FF] via-[#E1EDFF] to-[#D6E7FF] dark:from-slate-800 dark:to-slate-900 px-5 pt-5 pb-6 flex flex-col items-center text-center">
-            <div className="w-full flex items-center justify-between">
-              <BrandHeaderLockup />
-              <span className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400">
-                KS1–A-Level
-              </span>
-            </div>
-            <SafeAssetImage
-              src={RL_ASSETS.rileyMascot}
-              alt="Riley, your Resourceful Learning companion"
-              className="mt-5 w-36 h-36 rounded-3xl object-cover shadow-md border-4 border-white dark:border-slate-700"
-              fallbackLabel="Riley"
-            />
-          </div>
-
-          {/* Mobile Welcome Content & Actions */}
-          <div className="p-5 flex-1 flex flex-col justify-between space-y-5">
+      <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-hidden">
+          <div className="px-4 sm:px-5 pt-5 pb-4 flex-1 flex flex-col justify-between space-y-5">
             <div>
-              <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight [text-wrap:balance]">
-                School just got a little{' '}
-                <span className="text-[#0056D2] dark:text-sky-400 underline decoration-sky-400/60 decoration-4 underline-offset-4">
-                  easier.
+              <div className="flex items-center justify-between gap-2">
+                <BrandHeaderLockup />
+                <span className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400">
+                  KS1–A-Level
                 </span>
-              </h1>
-              <p className="mt-2 text-slate-600 dark:text-slate-300 text-sm">
-                Learn, revise, play and get instant homework help — all in one place.
-              </p>
+              </div>
 
-              <div className="mt-5 space-y-2.5">
-                {[
-                  { icon: BookOpen, title: 'Learn', desc: 'Understand school topics with videos & slides', bg: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400' },
-                  { icon: Zap, title: 'Revise', desc: 'Remember more with flashcards & quizzes', bg: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400' },
-                  { icon: Gamepad2, title: 'Play', desc: 'Fun educational games like Buzz Off & MegaMind', bg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' },
-                  { icon: Sparkles, title: 'Ask Riley', desc: 'Get instant step-by-step homework help', bg: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
-                ].map((item) => (
-                  <div key={item.title} className="flex items-center gap-3.5 p-2.5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
-                      <item.icon className="w-5 h-5" />
+              <div className="mt-5 text-center px-1">
+                <h1 className="font-display text-[26px] min-[375px]:text-[28px] font-extrabold text-[#0D1B3E] dark:text-white leading-[1.15] [text-wrap:balance]">
+                  School just got a little{' '}
+                  <span className="relative inline-block text-[#0056D2] dark:text-sky-400">
+                    easier.
+                    <svg
+                      viewBox="0 0 120 12"
+                      className="w-full h-2.5 -mt-0.5 text-[#0056D2]"
+                      preserveAspectRatio="none"
+                    >
+                      <path
+                        d="M3,8 Q60,2 117,7"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                </h1>
+                <p className="mt-2 text-slate-600 dark:text-slate-300 text-xs sm:text-sm max-w-[300px] mx-auto">
+                  Learn, revise, play and get instant homework help — all in one place.
+                </p>
+              </div>
+
+              {/* PDF Page 5 Split Composition: Riley Mascot Left + 4 Feature Rows Right */}
+              <div className="mt-5 rounded-3xl bg-gradient-to-b from-[#F4F8FF] to-white dark:from-slate-800/40 dark:to-slate-900 border border-slate-100 dark:border-slate-800 p-3 sm:p-4 grid grid-cols-[120px_1fr] min-[375px]:grid-cols-[142px_1fr] items-end gap-2.5 sm:gap-3.5 overflow-hidden">
+                <div className="relative self-end -mb-3 sm:-mb-4">
+                  <SafeAssetImage
+                    src={RL_ASSETS.rileyMascot}
+                    alt="Riley, your Resourceful Learning mascot"
+                    className="w-full h-56 min-[375px]:h-64 object-cover object-top rounded-2xl"
+                    fallbackLabel="Riley"
+                  />
+                </div>
+
+                <div className="space-y-2.5 pb-1 min-w-0">
+                  {[
+                    {
+                      icon: BookOpen,
+                      title: 'Learn',
+                      desc: 'Understand school topics',
+                      bg: 'bg-[#0EA5E9] text-white',
+                    },
+                    {
+                      icon: Zap,
+                      title: 'Revise',
+                      desc: 'Remember more and feel prepared',
+                      bg: 'bg-[#7C3AED] text-white',
+                    },
+                    {
+                      icon: Gamepad2,
+                      title: 'Play',
+                      desc: 'Fun, educational games',
+                      bg: 'bg-[#10B981] text-white',
+                    },
+                    {
+                      icon: Sparkles,
+                      title: 'Ask',
+                      desc: 'Get instant homework help',
+                      bg: 'bg-[#F59E0B] text-white',
+                    },
+                  ].map((item) => (
+                    <div key={item.title} className="flex items-start gap-2.5 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${item.bg}`}>
+                        <item.icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs sm:text-sm text-[#0D1B3E] dark:text-white leading-tight">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                          {item.desc}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">{item.title}</div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400">{item.desc}</div>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -176,14 +242,14 @@ export const OnboardingFlow: React.FC = () => {
                   setStep(1);
                   setPhase('onboarding');
                 }}
-                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0056D2] hover:bg-[#0046AD] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[48px] px-5 py-3 rounded-full bg-[#0056D2] hover:bg-[#0046AD] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <span>Get started</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setShowLoginModal(true)}
-                className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0D1B3E] dark:text-white font-semibold text-sm transition-colors"
+                className="w-full min-h-[48px] px-5 py-3 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0D1B3E] dark:text-white font-semibold text-sm transition-colors"
               >
                 I already have an account
               </button>
@@ -191,7 +257,7 @@ export const OnboardingFlow: React.FC = () => {
           </div>
         </div>
 
-        {/* Account Login Modal (wired to /api/rl-proxy/login matching server/modules/auth-mobile) */}
+        {/* Account Login Modal */}
         {showLoginModal && (
           <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
@@ -259,9 +325,9 @@ export const OnboardingFlow: React.FC = () => {
                     setShowLoginModal(false);
                     setPhase('app');
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#0056D2] dark:text-sky-300 text-xs font-semibold hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#0056D2] dark:text-sky-300 text-xs font-semibold hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors"
                 >
-                  Continue with synced student profile ({state.profile.name} · {state.profile.yearGroup})
+                  Continue as {state.profile.name} · {state.profile.yearGroup}
                 </button>
               </div>
             </div>
@@ -283,397 +349,470 @@ export const OnboardingFlow: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-5 flex flex-col justify-between">
-        <div>
-        {/* Top bar */}
-        <div className="flex items-center justify-between gap-4">
-          <button
-            onClick={() => (step > 1 ? setStep(step - 1) : setPhase('welcome'))}
-            aria-label="Go back"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <BrandHeaderLockup />
-          <button
-            onClick={() => setPhase('app')}
-            className="min-h-[44px] px-3 text-sm font-medium text-[#0056D2] dark:text-sky-400 hover:underline whitespace-nowrap"
-          >
-            Skip
-          </button>
-        </div>
-
-        {/* Progress segmented bar */}
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="flex-1 grid grid-cols-6 gap-1.5">
-            {[1, 2, 3, 4, 5, 6].map((idx) => (
-              <div
-                key={idx}
-                className={`h-1.5 rounded-full transition-colors ${
-                  idx <= Math.min(step, 6)
-                    ? 'bg-[#0056D2] dark:bg-sky-400'
-                    : 'bg-slate-200 dark:bg-slate-800'
-                }`}
-              />
-            ))}
+    <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-hidden">
+        <div className="min-w-0">
+          {/* Top bar matching PDF p.6-8 */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => (step > 1 ? setStep(step - 1) : setPhase('welcome'))}
+              aria-label="Go back"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <BrandHeaderLockup />
+            <button
+              onClick={() => setPhase('app')}
+              className="min-h-[44px] px-2.5 text-sm font-semibold text-[#0056D2] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0"
+            >
+              Skip
+            </button>
           </div>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-            {step <= 6 ? `Step ${step} of 6` : 'Ready'}
-          </span>
-        </div>
 
-        {/* Step 1: Welcome Back & Existing RL Sync */}
-        {step === 1 && (
-          <div className="mt-6 space-y-5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
-                  Welcome back, <span className="text-[#0056D2] dark:text-sky-400">{state.profile.name}!</span>
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                  Your learning, now in your pocket.
-                </p>
-              </div>
-              <SafeAssetImage
-                src={RL_ASSETS.rileyMascot}
-                alt="Riley"
-                className="w-20 h-20 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-              />
+          {/* 6-segment progress bar */}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="flex-1 grid grid-cols-6 gap-1.5">
+              {[1, 2, 3, 4, 5, 6].map((idx) => (
+                <div
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-colors ${
+                    idx <= Math.min(step, 6)
+                      ? 'bg-[#0056D2] dark:bg-sky-400'
+                      : 'bg-slate-200 dark:bg-slate-800'
+                  }`}
+                />
+              ))}
             </div>
-
-            <div className="space-y-3">
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <GraduationCap className="w-5 h-5 text-[#0056D2]" />
-                  <div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Your Year Group</div>
-                    <select
-                      value={state.profile.yearGroup}
-                      onChange={(e) => setYearAndKeyStage(e.target.value)}
-                      className="font-semibold text-sm bg-transparent text-[#0D1B3E] dark:text-white focus:outline-none"
-                    >
-                      {YEAR_OPTIONS.map((y) => (
-                        <option key={y.label} value={y.label} className="bg-white dark:bg-slate-900">
-                          {y.badge}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <span className="text-xs font-medium text-[#0056D2] dark:text-sky-400">Edit</span>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2.5">
-                  <BookOpen className="w-4 h-4 text-[#0056D2]" />
-                  <span>Your subjects</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {SUBJECTS.map((subj) => {
-                    const active = state.profile.subjects.includes(subj.id);
-                    return (
-                      <button
-                        key={subj.id}
-                        type="button"
-                        onClick={() => toggleSubject(subj.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors min-h-[36px] ${
-                          active
-                            ? 'bg-[#0056D2] text-white border-[#0056D2]'
-                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                        }`}
-                      >
-                        {subj.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
-                <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
-                <div>
-                  <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
-                    {state.xp.toLocaleString()} XP · {state.streakCount} Day Streak
-                  </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400">
-                    Everything you’ve achieved on Resourceful Learning comes with you.
-                  </div>
-                </div>
-              </div>
-            </div>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+              {step <= 6 ? `Step ${step} of 6` : 'Complete'}
+            </span>
           </div>
-        )}
 
-        {/* Step 2: Goals */}
-        {step === 2 && (
-          <div className="mt-6 space-y-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              What brings <span className="text-[#0056D2] dark:text-sky-400">you</span> here?
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Choose what you want to get out of Resourceful Learning.
-            </p>
-            <div className="space-y-2.5">
-              {GOAL_OPTIONS.map((goal) => {
-                const selected = state.profile.goals.includes(goal);
-                return (
-                  <button
-                    key={goal}
-                    onClick={() => toggleGoal(goal)}
-                    className={`w-full min-h-[50px] px-4 py-3 rounded-2xl border text-left flex items-center justify-between transition-colors ${
-                      selected
-                        ? 'border-[#0056D2] bg-sky-50/80 dark:bg-sky-950/40 text-[#0D1B3E] dark:text-white'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    <span className="text-sm font-medium">{goal}</span>
-                    <span
-                      className={`w-6 h-6 rounded-full flex items-center justify-center border ${
-                        selected
-                          ? 'bg-[#0056D2] border-[#0056D2] text-white'
-                          : 'border-slate-300 dark:border-slate-600'
-                      }`}
-                    >
-                      {selected && <Check className="w-3.5 h-3.5" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: Daily Learning Time */}
-        {step === 3 && (
-          <div className="mt-6 space-y-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              A little learning goes a <span className="text-[#0056D2] dark:text-sky-400">long way</span>
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              How much time would you like to spend learning each day?
-            </p>
-            <div className="space-y-2.5">
-              {DAILY_TIME_OPTIONS.map((opt) => {
-                const selected = state.profile.dailyMinutesGoal === opt.mins;
-                return (
-                  <button
-                    key={opt.mins}
-                    onClick={() => updateProfile({ dailyMinutesGoal: opt.mins })}
-                    className={`w-full min-h-[54px] px-4 py-3 rounded-2xl border text-left flex items-center justify-between transition-colors ${
-                      selected
-                        ? 'border-[#0056D2] bg-sky-50/80 dark:bg-sky-950/40'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-[#0056D2]" />
-                      <div>
-                        <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">{opt.label}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">{opt.sub}</div>
-                      </div>
-                    </div>
-                    <span
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                        selected ? 'border-[#0056D2] bg-[#0056D2] text-white' : 'border-slate-300 dark:border-slate-600'
-                      }`}
-                    >
-                      {selected && <Check className="w-3 h-3" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Step 4: Meet Riley */}
-        {step === 4 && (
-          <div className="mt-6 space-y-5">
-            <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              Stuck? Just <span className="text-[#0056D2] dark:text-sky-400">ask.</span>
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Meet Riley, your RL Learning Assistant. Get instant, easy-to-understand help with any topic, question or homework.
-            </p>
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-3">
-              <div className="flex items-center gap-2.5">
+          {/* Step 1: Welcome Back & Existing RL Sync (PDF p.6) */}
+          {step === 1 && (
+            <div className="mt-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight">
+                    Welcome back, <span className="text-[#0056D2] dark:text-sky-400">{state.profile.name}!</span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                    Your learning, now in your pocket.
+                  </p>
+                </div>
                 <SafeAssetImage
                   src={RL_ASSETS.rileyMascot}
                   alt="Riley"
-                  className="w-9 h-9 rounded-full object-cover"
+                  className="w-20 h-24 rounded-2xl object-cover object-top border border-slate-200 dark:border-slate-700 shrink-0"
                 />
-                <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">RL Learning Assistant</div>
               </div>
-              <div className="flex justify-end">
-                <div className="bg-[#0056D2] text-white text-xs sm:text-sm px-3.5 py-2 rounded-2xl rounded-tr-sm max-w-[80%]">
-                  I don’t understand simultaneous equations.
-                </div>
-              </div>
-              <div className="flex justify-start">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-2xl rounded-tl-sm max-w-[85%]">
-                  No worries! Let’s break it down together, one step at a time. Start by looking at x + y = 10 and x - y = 4.
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { icon: Camera, label: 'Snap a question' },
-                { icon: MessageCircle, label: 'Ask anything' },
-                { icon: Sparkles, label: 'Tricky topics' },
-              ].map((b) => (
-                <div key={b.label} className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
-                  <b.icon className="w-5 h-5 mx-auto text-[#0056D2] mb-1" />
-                  <div className="text-xs font-medium text-[#0D1B3E] dark:text-slate-200">{b.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
-        {/* Step 5: Learning Games Preview */}
-        {step === 5 && (
-          <div className="mt-6 space-y-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              Learning doesn’t have to be <span className="text-[#0056D2] dark:text-sky-400">boring!</span>
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Take a break, play a game and keep building your skills.
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-                <SafeAssetImage src={RL_ASSETS.buzzOffBanner} alt="Buzz Off" className="w-full h-32 object-cover" />
-                <div className="p-3 bg-white dark:bg-slate-800/50">
-                  <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">Buzz Off</div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400">Put your spelling skills to the test.</div>
-                </div>
-              </div>
-              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
-                <SafeAssetImage src={RL_ASSETS.megamindBanner} alt="MegaMind" className="w-full h-32 object-cover" />
-                <div className="p-3 bg-white dark:bg-slate-800/50">
-                  <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">RL MegaMind</div>
-                  <div className="text-xs text-slate-600 dark:text-slate-400">Test your maths skills and beat the clock.</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Step 6: Reminder Toggles */}
-        {step === 6 && (
-          <div className="mt-6 space-y-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              Stay on track, <span className="text-[#0056D2] dark:text-sky-400">your way.</span>
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              Choose what you’d like us to remind you about. You’re always in control.
-            </p>
-            <div className="space-y-2.5">
-              {(
-                [
-                  { key: 'homework', title: 'Homework deadlines', sub: 'Stay ahead of your deadlines.' },
-                  { key: 'dailyGoal', title: 'Daily learning goals', sub: 'A little progress every day.' },
-                  { key: 'exams', title: 'Upcoming exams', sub: "Know what's coming up." },
-                  { key: 'revision', title: 'Revision reminders', sub: 'Keep your revision on track.' },
-                ] as const
-              ).map((item) => {
-                const enabled = state.profile.reminders[item.key];
-                return (
-                  <button
-                    key={item.key}
-                    onClick={() =>
-                      updateProfile({
-                        reminders: { ...state.profile.reminders, [item.key]: !enabled },
-                      })
-                    }
-                    className="w-full min-h-[54px] px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between text-left"
-                  >
-                    <div>
-                      <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">{item.title}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">{item.sub}</div>
+              <div className="space-y-3">
+                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <GraduationCap className="w-5 h-5 text-[#0056D2] shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Your Year Group</div>
+                      <select
+                        value={state.profile.yearGroup}
+                        onChange={(e) => setYearAndKeyStage(e.target.value)}
+                        className="w-full font-semibold text-sm bg-transparent text-[#0D1B3E] dark:text-white focus:outline-none truncate"
+                      >
+                        {YEAR_OPTIONS.map((y) => (
+                          <option key={y.label} value={y.label} className="bg-white dark:bg-slate-900">
+                            {y.badge}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <span
-                      className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
-                        enabled ? 'bg-[#0056D2] justify-end' : 'bg-slate-300 dark:bg-slate-700 justify-start'
+                  </div>
+                  <span className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 shrink-0">Edit</span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2.5">
+                    <BookOpen className="w-4 h-4 text-[#0056D2]" />
+                    <span>Your subjects</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {SUBJECTS.map((subj) => {
+                      const active = state.profile.subjects.includes(subj.id);
+                      return (
+                        <button
+                          key={subj.id}
+                          type="button"
+                          onClick={() => toggleSubject(subj.id)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors min-h-[36px] ${
+                            active
+                              ? 'bg-[#0056D2] text-white border-[#0056D2]'
+                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          {subj.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+                  <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
+                      {state.xp.toLocaleString()} XP · {state.streakCount} Day Streak
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                      Everything you’ve achieved on Resourceful Learning comes with you.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Goals */}
+          {step === 2 && (
+            <div className="mt-5 space-y-4">
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+                What brings <span className="text-[#0056D2] dark:text-sky-400">you</span> here?
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Choose what you want to get out of Resourceful Learning.
+              </p>
+              <div className="space-y-2.5">
+                {GOAL_OPTIONS.map((goal) => {
+                  const selected = state.profile.goals.includes(goal);
+                  return (
+                    <button
+                      key={goal}
+                      onClick={() => toggleGoal(goal)}
+                      className={`w-full min-h-[48px] px-4 py-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition-colors ${
+                        selected
+                          ? 'border-[#0056D2] bg-sky-50/80 dark:bg-sky-950/40 text-[#0D1B3E] dark:text-white'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                      <span className="text-sm font-medium">{goal}</span>
+                      <span
+                        className={`w-6 h-6 rounded-full flex items-center justify-center border shrink-0 ${
+                          selected
+                            ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                            : 'border-slate-300 dark:border-slate-600'
+                        }`}
+                      >
+                        {selected && <Check className="w-3.5 h-3.5" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Daily Learning Time */}
+          {step === 3 && (
+            <div className="mt-5 space-y-4">
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+                A little learning goes a <span className="text-[#0056D2] dark:text-sky-400">long way</span>
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                How much time would you like to spend learning each day?
+              </p>
+              <div className="space-y-2.5">
+                {DAILY_TIME_OPTIONS.map((opt) => {
+                  const selected = state.profile.dailyMinutesGoal === opt.mins;
+                  return (
+                    <button
+                      key={opt.mins}
+                      onClick={() => updateProfile({ dailyMinutesGoal: opt.mins })}
+                      className={`w-full min-h-[52px] px-4 py-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition-colors ${
+                        selected
+                          ? 'border-[#0056D2] bg-sky-50/80 dark:bg-sky-950/40'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Clock className="w-5 h-5 text-[#0056D2] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">{opt.label}</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">{opt.sub}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                          selected ? 'border-[#0056D2] bg-[#0056D2] text-white' : 'border-slate-300 dark:border-slate-600'
+                        }`}
+                      >
+                        {selected && <Check className="w-3 h-3" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Step 4: Meet Riley (PDF p.7) */}
+          {step === 4 && (
+            <div className="mt-5 space-y-4">
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+                Stuck? Just <span className="text-[#0056D2] dark:text-sky-400">ask.</span>
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                Meet Riley, your RL Learning Assistant. Get instant, easy-to-understand help with any topic, question or homework.
+              </p>
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <SafeAssetImage
+                    src={RL_ASSETS.rileyAvatar}
+                    alt="Riley"
+                    className="w-9 h-9 rounded-full object-cover shrink-0"
+                  />
+                  <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">RL Learning Assistant</div>
+                </div>
+                <div className="flex justify-end">
+                  <div className="bg-[#0056D2] text-white text-xs sm:text-sm px-3.5 py-2 rounded-2xl rounded-tr-sm max-w-[85%]">
+                    I don’t understand simultaneous equations.
+                  </div>
+                </div>
+                <div className="flex justify-start">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-2xl rounded-tl-sm max-w-[88%]">
+                    No worries! Let’s break it down together, one step at a time. Start by looking at x + y = 10 and x - y = 4.
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { icon: Camera, label: 'Snap a question' },
+                  { icon: MessageCircle, label: 'Ask anything' },
+                  { icon: Sparkles, label: 'Tricky topics' },
+                ].map((b) => (
+                  <div key={b.label} className="p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-center">
+                    <b.icon className="w-5 h-5 mx-auto text-[#0056D2] mb-1" />
+                    <div className="text-[11px] font-medium text-[#0D1B3E] dark:text-slate-200 leading-tight">{b.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 5: Learning Games Preview (PDF p.8 left) */}
+          {step === 5 && (
+            <div className="mt-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight">
+                    Learning doesn’t have to be{' '}
+                    <span className="text-[#0056D2] dark:text-sky-400 underline decoration-sky-400/70 decoration-3 underline-offset-4">
+                      boring!
                     </span>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5">
+                    Take a break, play a game and keep building your skills.
+                  </p>
+                </div>
+                <SafeAssetImage
+                  src={RL_ASSETS.rileyMascot}
+                  alt="Riley"
+                  className="w-16 h-20 object-cover object-top rounded-2xl shrink-0"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 flex items-center gap-3 p-2.5">
+                  <SafeAssetImage
+                    src={RL_ASSETS.buzzOffBanner}
+                    alt="Buzz Off"
+                    className="w-32 min-[375px]:w-36 h-20 rounded-xl object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">Buzz Off</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
+                      Put your spelling skills to the test.
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 flex items-center gap-3 p-2.5">
+                  <SafeAssetImage
+                    src={RL_ASSETS.megamindBanner}
+                    alt="MegaMind"
+                    className="w-32 min-[375px]:w-36 h-20 rounded-xl object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">RL MegaMind</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
+                      Test your maths skills, beat the clock and score high!
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { icon: Trophy, label: 'Earn XP', color: 'text-amber-500' },
+                  { icon: TrendingUp, label: 'Beat your best score', color: 'text-[#0056D2]' },
+                  { icon: Users, label: 'Challenge friends', color: 'text-purple-600' },
+                ].map((perk) => (
+                  <div key={perk.label} className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 text-center">
+                    <perk.icon className={`w-5 h-5 mx-auto mb-1 ${perk.color}`} />
+                    <div className="text-[11px] font-semibold text-[#0D1B3E] dark:text-slate-200 leading-tight">
+                      {perk.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 6: Reminder Toggles + Notification Preview (PDF p.8 right) */}
+          {step === 6 && (
+            <div className="mt-5 space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight">
+                    Stay on track,{' '}
+                    <span className="text-[#0056D2] dark:text-sky-400">your way.</span>
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    Choose what you’d like us to remind you about. You’re always in control.
+                  </p>
+                </div>
+                <SafeAssetImage
+                  src={RL_ASSETS.rileyMascot}
+                  alt="Riley"
+                  className="w-16 h-20 object-cover object-top rounded-2xl shrink-0"
+                />
+              </div>
+
+              <div className="space-y-2">
+                {(
+                  [
+                    { key: 'homework', title: 'Homework deadlines', sub: 'Stay ahead of your deadlines.' },
+                    { key: 'dailyGoal', title: 'Daily learning goals', sub: 'A little progress every day.' },
+                    { key: 'exams', title: 'Upcoming exams', sub: "Know what's coming up." },
+                    { key: 'revision', title: 'Revision reminders', sub: 'Keep your revision on track.' },
+                  ] as const
+                ).map((item) => {
+                  const enabled = state.profile.reminders[item.key];
+                  return (
+                    <button
+                      key={item.key}
+                      onClick={() =>
+                        updateProfile({
+                          reminders: { ...state.profile.reminders, [item.key]: !enabled },
+                        })
+                      }
+                      className="w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-left"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">{item.title}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{item.sub}</div>
+                      </div>
+                      <span
+                        className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
+                          enabled ? 'bg-[#0056D2] justify-end' : 'bg-slate-300 dark:bg-slate-700 justify-start'
+                        }`}
+                      >
+                        <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* PDF Page 8 Exam Reminder Preview Card */}
+              <div className="p-3 rounded-2xl bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 flex items-center gap-3">
+                <SafeAssetImage
+                  src={RL_ASSETS.appIcon}
+                  alt="Resourceful Learning"
+                  className="w-10 h-10 rounded-xl object-cover shrink-0 shadow-xs"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span>Resourceful Learning</span>
+                    <span>now</span>
+                  </div>
+                  <div className="text-xs font-bold text-[#0D1B3E] dark:text-white truncate">
+                    Exam reminder: {state.profile.keyStage === 'primary' ? 'Times Tables' : `${state.profile.keyStage.toUpperCase()} Maths`}
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    Your exam is in 3 days. Tap to revise key topics.
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 7: Personalised Setup Complete (PDF page 9) */}
+          {step === 7 && (
+            <div className="mt-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+                    Personalised setup complete!
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400">Your learning space is ready.</p>
+                </div>
+                <SafeAssetImage
+                  src={RL_ASSETS.rileyAvatar}
+                  alt="Riley ready"
+                  className="w-16 h-16 rounded-2xl object-cover shrink-0"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <GraduationCap className="w-5 h-5 text-[#0056D2] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-slate-500">Your year group</div>
+                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">
+                        {state.profile.yearGroup} · {state.profile.keyStage.toUpperCase()}
+                      </div>
+                    </div>
+                  </div>
+                  <button onClick={() => setStep(1)} className="text-xs font-semibold text-[#0056D2] shrink-0">
+                    Edit
                   </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+                </div>
 
-        {/* Step 7: Personalised Setup Complete (PDF page 9) */}
-        {step === 7 && (
-          <div className="mt-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-                  Personalised setup complete!
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Your learning space is ready.</p>
-              </div>
-              <SafeAssetImage
-                src={RL_ASSETS.rileyMascot}
-                alt="Riley ready"
-                className="w-16 h-16 rounded-2xl object-cover"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <GraduationCap className="w-5 h-5 text-[#0056D2]" />
-                  <div>
-                    <div className="text-xs text-slate-500">Your year group</div>
-                    <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
-                      {state.profile.yearGroup} · {state.profile.keyStage.toUpperCase()}
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <BookOpen className="w-5 h-5 text-[#0056D2] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-slate-500">Your subjects</div>
+                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white capitalize truncate">
+                        {state.profile.subjects.join(' · ')}
+                      </div>
                     </div>
                   </div>
+                  <button onClick={() => setStep(1)} className="text-xs font-semibold text-[#0056D2] shrink-0">
+                    Edit
+                  </button>
                 </div>
-                <button onClick={() => setStep(1)} className="text-xs font-semibold text-[#0056D2]">
-                  Edit
-                </button>
-              </div>
 
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <BookOpen className="w-5 h-5 text-[#0056D2]" />
-                  <div>
-                    <div className="text-xs text-slate-500">Your subjects</div>
-                    <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white capitalize">
-                      {state.profile.subjects.join(' · ')}
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Target className="w-5 h-5 text-amber-500 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-slate-500">Your learning goals</div>
+                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">
+                        {state.profile.goals.slice(0, 2).join(' · ')}
+                      </div>
                     </div>
                   </div>
+                  <button onClick={() => setStep(2)} className="text-xs font-semibold text-[#0056D2] shrink-0">
+                    Edit
+                  </button>
                 </div>
-                <button onClick={() => setStep(1)} className="text-xs font-semibold text-[#0056D2]">
-                  Edit
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Target className="w-5 h-5 text-amber-500" />
-                  <div>
-                    <div className="text-xs text-slate-500">Your learning goals</div>
-                    <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
-                      {state.profile.goals.slice(0, 2).join(' · ')}
-                    </div>
-                  </div>
-                </div>
-                <button onClick={() => setStep(2)} className="text-xs font-semibold text-[#0056D2]">
-                  Edit
-                </button>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Footer CTA */}
-        <div className="mt-6 pt-3">
+        <div className="mt-5 pt-2 space-y-2">
           <button
             onClick={() => {
               if (step < totalSteps) {
@@ -682,8 +821,9 @@ export const OnboardingFlow: React.FC = () => {
                 setPhase('app');
               }
             }}
-            className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0056D2] hover:bg-[#0046AD] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            className="w-full min-h-[48px] px-5 py-3 rounded-full bg-[#0056D2] hover:bg-[#0046AD] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
           >
+            {step === 6 && <Bell className="w-4 h-4" />}
             <span>
               {step === 3
                 ? 'Set my goal'
@@ -695,9 +835,16 @@ export const OnboardingFlow: React.FC = () => {
                 ? "Let's go"
                 : 'Continue'}
             </span>
-            <ArrowRight className="w-4 h-4" />
+            {step !== 6 && <ArrowRight className="w-4 h-4" />}
           </button>
-        </div>
+          {step === 6 && (
+            <button
+              onClick={() => setStep(7)}
+              className="w-full min-h-[42px] px-5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-[#0056D2] dark:text-sky-400 font-semibold text-xs"
+            >
+              Maybe later
+            </button>
+          )}
         </div>
       </div>
     </div>

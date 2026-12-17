@@ -58,26 +58,26 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const completedCount = state.englishCompletedSections.length;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         {/* Top Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => {
               if (section !== 'menu') setSection('menu');
               else if (selectedSlug) setSelectedSlug(null);
               else setOverlay({ type: 'none' });
             }}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="text-xs font-bold text-purple-700 dark:text-purple-400">
+          <span className="text-xs font-bold text-purple-700 dark:text-purple-400 truncate">
             GCSE English Literature Hub
           </span>
           <button
             onClick={() => setOverlay({ type: 'none' })}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white px-2"
+            className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white px-2 shrink-0"
           >
             Done
           </button>
@@ -231,18 +231,18 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                     }}
                     className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500 flex items-center justify-between gap-3 text-left"
                   >
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                         <item.icon className="w-5 h-5" />
                       </div>
-                      <div>
-                        <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white truncate">
                           {item.title}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">{item.sub}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{item.sub}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       {done && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
                       <ArrowRight className="w-4 h-4 text-slate-400" />
                     </div>

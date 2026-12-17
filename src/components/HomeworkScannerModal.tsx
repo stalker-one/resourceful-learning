@@ -172,7 +172,7 @@ export const HomeworkScannerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-slate-950/95 text-white overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-slate-950/95 text-white overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
@@ -271,8 +271,8 @@ export const HomeworkScannerModal: React.FC = () => {
                 src={imageData}
                 alt="Question preview"
                 style={{ transform: `rotate(${rotation}deg)` }}
-                className={`max-h-72 rounded-2xl transition-transform ${
-                  croppedSquare ? 'w-64 h-64 object-cover' : 'object-contain'
+                className={`max-w-full max-h-72 rounded-2xl transition-transform ${
+                  croppedSquare ? 'w-60 h-60 object-cover' : 'object-contain'
                 }`}
               />
             </div>

@@ -13,11 +13,33 @@ import {
 import type { AppIconTheme, SubjectItem } from '../types/rl';
 
 export const RL_ASSETS = {
-  globeLogo: '/src/assets/images/rl_globe_logo_1797508792462.jpg',
-  rileyMascot: '/src/assets/images/riley_mascot_1797508794335.jpg',
-  macbethHero: '/src/assets/images/macbeth_hero_1797508794299.jpg',
-  buzzOffBanner: '/src/assets/images/buzz_off_banner_1797508794762.jpg',
-  megamindBanner: '/src/assets/images/megamind_banner_1797508793977.jpg',
+  appIcon: '/src/assets/images/rl_app_icon.png',
+  globeLogo: '/src/assets/images/rl_globe_logo.png',
+  rileyMascot: '/src/assets/images/riley_mascot.png',
+  rileyAvatar: '/src/assets/images/riley_avatar.png',
+  macbethHero: '/src/assets/images/macbeth_hero.png',
+  buzzOffBanner: '/src/assets/images/buzz_off_banner.png',
+  megamindBanner: '/src/assets/images/megamind_banner.png',
+  wordShiftBanner: '/src/assets/images/word_shift_banner.png',
+  suspectBanner: '/src/assets/images/suspect_banner.png',
+  daily5Notebook: '/src/assets/images/daily5_notebook.png',
+  studyToolkit: '/src/assets/images/study_toolkit.png',
+  toolTest5: '/src/assets/images/tool_test5.png',
+  toolRoulette: '/src/assets/images/tool_roulette.png',
+  toolGrade: '/src/assets/images/tool_grade.png',
+  toolExam: '/src/assets/images/tool_exam.png',
+  treasureChest: '/src/assets/images/treasure_chest.png',
+  revisionMeme: '/src/assets/images/revision_meme.png',
+  icons: {
+    classic: '/src/assets/images/rl_app_icon.png',
+    mascot: '/src/assets/images/rl_icon_mascot.png',
+    ramadan: '/src/assets/images/rl_icon_ramadan.png',
+    christmas: '/src/assets/images/rl_icon_christmas.png',
+    new_year: '/src/assets/images/rl_icon_new_year.png',
+    halloween: '/src/assets/images/rl_icon_halloween.png',
+    easter: '/src/assets/images/rl_icon_easter.png',
+    summer: '/src/assets/images/rl_icon_summer.png',
+  } as Record<AppIconTheme, string>,
 };
 
 export const SafeAssetImage: React.FC<{
@@ -76,34 +98,57 @@ export const SubjectIcon: React.FC<{
   }
 };
 
-export const BrandHeaderLockup: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
-  <div className="flex items-center gap-2.5 shrink-0">
-    <SafeAssetImage
-      src={RL_ASSETS.globeLogo}
-      alt="Resourceful Learning"
-      className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-      fallbackLabel="RL"
-    />
-    {!compact && (
-      <span className="font-display font-bold text-[15px] tracking-tight text-[#0D1B3E] dark:text-white whitespace-nowrap shrink-0">
-        Resourceful Learning
-      </span>
-    )}
-  </div>
-);
+export const BrandHeaderLockup: React.FC<{
+  compact?: boolean;
+  stacked?: boolean;
+  iconTheme?: AppIconTheme;
+}> = ({ compact = false, stacked = true, iconTheme }) => {
+  const iconSrc = iconTheme && RL_ASSETS.icons[iconTheme] ? RL_ASSETS.icons[iconTheme] : RL_ASSETS.globeLogo;
+  const isTile = Boolean(iconTheme && iconTheme !== 'classic');
+
+  return (
+    <div className="flex items-center gap-2 shrink-0 min-w-0">
+      <SafeAssetImage
+        src={iconSrc}
+        alt="Resourceful Learning"
+        className={`w-8 h-8 shrink-0 ${
+          isTile ? 'rounded-xl object-cover shadow-xs' : 'object-contain'
+        }`}
+        fallbackLabel="RL"
+      />
+      {!compact && (
+        <div
+          className={`font-display font-extrabold tracking-tight text-[#0D1B3E] dark:text-white ${
+            stacked ? 'text-[13px] leading-[1.04]' : 'text-[15px] whitespace-nowrap'
+          }`}
+        >
+          {stacked ? (
+            <>
+              <div>Resourceful</div>
+              <div>
+                Learning<sup className="text-[8px] font-bold ml-0.5 opacity-60">®</sup>
+              </div>
+            </>
+          ) : (
+            <span>Resourceful Learning</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const APP_ICON_THEMES: Array<{
   id: AppIconTheme;
   label: string;
-  gradient: string;
-  accent: string;
+  image: string;
 }> = [
-  { id: 'classic', label: 'Classic RL', gradient: 'from-[#0056D2] to-[#1D7AFC]', accent: 'RL' },
-  { id: 'mascot', label: 'Riley Edition', gradient: 'from-[#003F9E] to-[#0EA5E9]', accent: 'Mascot' },
-  { id: 'ramadan', label: 'Ramadan', gradient: 'from-[#0F172A] to-[#1E3A8A]', accent: 'Crescent' },
-  { id: 'christmas', label: 'Christmas', gradient: 'from-[#1D4ED8] to-[#0284C7]', accent: 'Winter' },
-  { id: 'new_year', label: 'New Year', gradient: 'from-[#312E81] to-[#6D28D9]', accent: 'Fireworks' },
-  { id: 'halloween', label: 'Halloween', gradient: 'from-[#4C1D95] to-[#EA580C]', accent: 'Autumn' },
-  { id: 'easter', label: 'Easter', gradient: 'from-[#0EA5E9] to-[#10B981]', accent: 'Spring' },
-  { id: 'summer', label: 'Summer', gradient: 'from-[#0284C7] to-[#F59E0B]', accent: 'Sun' },
+  { id: 'classic', label: 'Classic RL', image: RL_ASSETS.icons.classic },
+  { id: 'mascot', label: 'Riley', image: RL_ASSETS.icons.mascot },
+  { id: 'ramadan', label: 'Ramadan', image: RL_ASSETS.icons.ramadan },
+  { id: 'christmas', label: 'Christmas', image: RL_ASSETS.icons.christmas },
+  { id: 'new_year', label: 'New Year', image: RL_ASSETS.icons.new_year },
+  { id: 'halloween', label: 'Halloween', image: RL_ASSETS.icons.halloween },
+  { id: 'easter', label: 'Easter', image: RL_ASSETS.icons.easter },
+  { id: 'summer', label: 'Summer', image: RL_ASSETS.icons.summer },
 ];

@@ -96,18 +96,18 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-4 space-y-5">
         {/* Top Search Header */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={() => setOverlay({ type: 'none' })}
             aria-label="Back"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex-1 relative">
+          <div className="flex-1 min-w-0 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               autoFocus
@@ -118,7 +118,7 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
                 if (e.key === 'Enter' && query.trim()) addRecentSearch(query.trim());
               }}
               placeholder="What are you looking for?"
-              className="w-full min-h-[46px] pl-10 pr-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white focus:outline-none focus:border-[#0056D2]"
+              className="w-full min-w-0 min-h-[46px] pl-10 pr-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white focus:outline-none focus:border-[#0056D2]"
             />
             {query && (
               <button
@@ -360,8 +360,8 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
             {/* No Exact Results Fallback (PDF p.14) */}
             {topicMatches.length === 0 && englishMatches.length === 0 && (
               <div className="space-y-4">
-                <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-                  <div>
+                <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-[360px]:flex-row items-start min-[360px]:items-center justify-between gap-4">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
                       Can’t find what you’re looking for?
                     </h3>
@@ -379,7 +379,7 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
                   <SafeAssetImage
                     src={RL_ASSETS.rileyMascot}
                     alt="Ask Riley"
-                    className="w-20 h-20 rounded-2xl object-cover shrink-0"
+                    className="w-20 h-20 rounded-2xl object-contain shrink-0 self-end min-[360px]:self-auto"
                   />
                 </div>
 

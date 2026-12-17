@@ -21,9 +21,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies and build PWA
+      - name: Install dependencies, lint, and build PWA
         run: |
           npm install --legacy-peer-deps
+          npm run lint
           npm run build
           tar -czf ResourcefulLearning-Web-PWA.tar.gz dist server.js package.json
 

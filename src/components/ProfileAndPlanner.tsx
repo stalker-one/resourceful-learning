@@ -49,11 +49,11 @@ export const ProfileHubView: React.FC = () => {
   return (
     <div className="space-y-6 pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
           Profile
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={toggleDarkMode}
             aria-label="Toggle dark mode"
@@ -72,23 +72,23 @@ export const ProfileHubView: React.FC = () => {
       </div>
 
       {/* Student Card */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <SafeAssetImage
-            src={RL_ASSETS.rileyMascot}
+            src={RL_ASSETS.rileyAvatar}
             alt={state.profile.name}
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0056D2]/20"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#0056D2]/20 shrink-0"
           />
-          <div>
-            <div className="font-display text-xl font-extrabold text-[#0D1B3E] dark:text-white">
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-lg sm:text-xl font-extrabold text-[#0D1B3E] dark:text-white truncate">
               {state.profile.name}
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {state.profile.yearGroup} · {state.profile.keyStage.toUpperCase()}
               {state.profile.isPremium && ' · RL Premium'}
             </div>
             {state.syncConnectedEmail && (
-              <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
+              <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">
                 Synced with {state.syncConnectedEmail}
               </div>
             )}
@@ -96,32 +96,32 @@ export const ProfileHubView: React.FC = () => {
         </div>
         <button
           onClick={() => setOverlay({ type: 'settings' })}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white"
+          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white shrink-0"
         >
           Edit
         </button>
       </div>
 
       {/* Streak & Claim Reward Spec (PDF p.38) */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2.5 sm:gap-3">
         <button
           onClick={() => setOverlay({ type: 'progress' })}
-          className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-left"
+          className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-left min-w-0"
         >
           <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 flex items-center justify-center shrink-0">
             <Flame className="w-5 h-5" />
           </div>
-          <div>
-            <div className="font-display font-extrabold text-base text-[#0D1B3E] dark:text-white tabular-nums">
+          <div className="min-w-0">
+            <div className="font-display font-extrabold text-sm sm:text-base text-[#0D1B3E] dark:text-white tabular-nums truncate">
               {state.streakCount} day streak
             </div>
-            <div className="text-xs text-slate-500">Keep it up!</div>
+            <div className="text-xs text-slate-500 truncate">Keep it up!</div>
           </div>
         </button>
 
         <button
           onClick={claimDailyStreakOrReward}
-          className={`p-4 rounded-2xl text-left flex items-center gap-3 transition-colors ${
+          className={`p-3.5 sm:p-4 rounded-2xl text-left flex items-center gap-3 transition-colors min-w-0 ${
             state.streakClaimedToday
               ? 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
               : 'bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white'
@@ -134,11 +134,11 @@ export const ProfileHubView: React.FC = () => {
           >
             <Gift className="w-5 h-5" />
           </div>
-          <div>
-            <div className="font-display font-bold text-sm sm:text-base">
+          <div className="min-w-0">
+            <div className="font-display font-bold text-sm sm:text-base truncate">
               {state.streakClaimedToday ? 'Claim reward' : 'Claim streak'}
             </div>
-            <div className={`text-xs ${state.streakClaimedToday ? 'text-slate-500' : 'text-sky-100'}`}>
+            <div className={`text-xs truncate ${state.streakClaimedToday ? 'text-slate-500' : 'text-sky-100'}`}>
               Your daily reward is ready!
             </div>
           </div>
@@ -148,25 +148,25 @@ export const ProfileHubView: React.FC = () => {
       {/* KPI Strip */}
       <button
         onClick={() => setOverlay({ type: 'progress' })}
-        className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center"
+        className="w-full p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-center"
       >
-        <div>
-          <div className="font-display text-xl font-extrabold tabular-nums text-[#0D1B3E] dark:text-white">
+        <div className="min-w-0">
+          <div className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-[#0D1B3E] dark:text-white">
             {completedTopicsCount}
           </div>
-          <div className="text-xs text-slate-500">Topics completed</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 leading-tight">Topics done</div>
         </div>
-        <div>
-          <div className="font-display text-xl font-extrabold tabular-nums text-[#0056D2] dark:text-sky-400">
+        <div className="min-w-0">
+          <div className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-[#0056D2] dark:text-sky-400">
             {state.xp.toLocaleString()}
           </div>
-          <div className="text-xs text-slate-500">Total XP</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 leading-tight">Total XP</div>
         </div>
-        <div>
-          <div className="font-display text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
+        <div className="min-w-0">
+          <div className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-amber-600 dark:text-amber-400">
             {unlockedTrophies}
           </div>
-          <div className="text-xs text-slate-500">Trophies</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 leading-tight">Trophies</div>
         </div>
       </button>
 
@@ -207,16 +207,16 @@ export const ProfileHubView: React.FC = () => {
               onClick={row.action}
               className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40"
             >
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <row.icon className="w-5 h-5 text-[#0056D2] dark:text-sky-400 shrink-0" />
-                <div>
-                  <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">{row.title}</div>
-                  <div className="text-xs text-slate-500">{row.sub}</div>
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">{row.title}</div>
+                  <div className="text-xs text-slate-500 truncate">{row.sub}</div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {row.badge && (
-                  <span className="text-xs font-semibold text-[#0056D2] dark:text-sky-400">{row.badge}</span>
+                  <span className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 whitespace-nowrap">{row.badge}</span>
                 )}
                 <ArrowRight className="w-4 h-4 text-slate-400" />
               </div>
@@ -304,19 +304,27 @@ export const DailyRewardModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-5 shadow-xl">
+      <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 text-center space-y-4 shadow-xl">
         <div className="flex justify-end">
-          <button onClick={closeDailyRewardModal} aria-label="Close">
+          <button onClick={closeDailyRewardModal} aria-label="Close" className="p-1">
             <X className="w-5 h-5 text-slate-400" />
           </button>
         </div>
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#0056D2] to-amber-400 text-white flex items-center justify-center mx-auto">
-          {dailyRewardModal.type === 'xp' ? (
-            <span className="font-display font-extrabold text-xl">+10 XP</span>
-          ) : (
-            <Sparkles className="w-9 h-9" />
-          )}
-        </div>
+        {dailyRewardModal.type === 'meme' ? (
+          <SafeAssetImage
+            src={RL_ASSETS.revisionMeme}
+            alt="Revision Meme"
+            className="w-full max-h-48 rounded-2xl object-contain bg-slate-950 mx-auto"
+          />
+        ) : (
+          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#0056D2] to-amber-400 text-white flex items-center justify-center mx-auto">
+            {dailyRewardModal.type === 'xp' ? (
+              <span className="font-display font-extrabold text-xl">+10 XP</span>
+            ) : (
+              <Sparkles className="w-9 h-9" />
+            )}
+          </div>
+        )}
         <div>
           <h3 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
             {dailyRewardModal.title}
@@ -353,7 +361,7 @@ export const MyPlannerModal: React.FC = () => {
   const todayDone = todayTasks.filter((t) => t.completed).length;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-20">
         <div className="flex items-center justify-between">
           <button
@@ -517,18 +525,18 @@ export const MyPlannerModal: React.FC = () => {
                   <option>Quiz</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
                 <input
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 />
                 <input
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 />
               </div>
               <textarea
@@ -561,7 +569,7 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
   const xpIntoLevel = state.xp % 200;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
@@ -717,7 +725,7 @@ export const SettingsModal: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
@@ -759,23 +767,25 @@ export const SettingsModal: React.FC = () => {
         </div>
 
         {/* Seasonal App Icon Personalisation (PDF p.2-3) */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
           <h2 className="font-display font-bold text-base">App Icon Style</h2>
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
             {APP_ICON_THEMES.map((theme) => {
               const active = state.profile.appIconTheme === theme.id;
               return (
                 <button
                   key={theme.id}
                   onClick={() => setAppIconTheme(theme.id)}
-                  className={`p-2.5 rounded-2xl border text-center space-y-1.5 ${
+                  className={`p-1.5 sm:p-2 rounded-2xl border text-center space-y-1.5 min-w-0 ${
                     active ? 'border-[#0056D2] bg-sky-50/70 dark:bg-sky-950/30' : 'border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${theme.gradient} text-white text-xs font-bold flex items-center justify-center mx-auto`}>
-                    RL
-                  </div>
-                  <div className="text-[11px] font-semibold truncate">{theme.label}</div>
+                  <SafeAssetImage
+                    src={theme.image}
+                    alt={theme.label}
+                    className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover mx-auto shadow-xs"
+                  />
+                  <div className="text-[10px] sm:text-[11px] font-semibold truncate">{theme.label}</div>
                 </button>
               );
             })}

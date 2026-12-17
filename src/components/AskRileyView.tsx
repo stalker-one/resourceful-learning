@@ -167,18 +167,18 @@ export const AskRileyView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-134px)] pb-1">
+    <div className="flex flex-col h-[calc(100dvh-134px)] w-full min-w-0 overflow-x-hidden pb-1">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <SafeAssetImage
-            src={RL_ASSETS.rileyMascot}
+            src={RL_ASSETS.rileyAvatar}
             alt="Ask Riley"
-            className="w-10 h-10 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+            className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
           />
-          <div className="min-w-0">
-            <h1 className="font-display font-extrabold text-base text-[#0D1B3E] dark:text-white flex items-center gap-1.5">
-              <span>Ask Riley</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display font-extrabold text-base text-[#0D1B3E] dark:text-white flex items-center gap-1 truncate">
+              <span className="truncate">Ask Riley</span>
               <Sparkles className="w-4 h-4 text-[#0056D2] shrink-0" />
             </h1>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -190,23 +190,25 @@ export const AskRileyView: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setShowStyleModal(true)}
+            aria-label="Riley style preferences"
             className="min-h-[38px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#0056D2]" />
-            <span>Style</span>
+            <span className="hidden min-[350px]:inline">Style</span>
           </button>
           <button
             onClick={() => setOverlay({ type: 'scanner' })}
-            className="min-h-[40px] px-3 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5"
+            aria-label="Scan homework"
+            className="min-h-[38px] px-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1"
           >
             <Camera className="w-3.5 h-3.5" />
-            <span>Scan</span>
+            <span className="hidden min-[350px]:inline">Scan</span>
           </button>
           {state.rileyMessages.length > 0 && (
             <button
               onClick={clearRileyMessages}
               aria-label="New chat"
-              className="min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-rose-600"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-rose-600"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -215,17 +217,20 @@ export const AskRileyView: React.FC = () => {
       </div>
 
       {/* Chat Body */}
-      <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-4 no-scrollbar">
         {state.rileyMessages.length === 0 ? (
-          <div className="py-2 space-y-4">
-            <div className="flex flex-col items-center text-center gap-3 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="py-1 space-y-4">
+            <div className="flex flex-col items-center text-center gap-2.5 p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
               <SafeAssetImage
                 src={RL_ASSETS.rileyMascot}
                 alt="Riley"
-                className="w-20 h-20 rounded-3xl object-cover shrink-0"
+                className="w-24 h-24 rounded-2xl object-contain shrink-0"
               />
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0056D2] dark:text-sky-400">
+                Your RL Learning Assistant
+              </div>
               <div>
-                <h2 className="font-display text-xl font-extrabold text-[#0D1B3E] dark:text-white">
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0D1B3E] dark:text-white">
                   {ageMeta.greeting}
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
@@ -235,35 +240,50 @@ export const AskRileyView: React.FC = () => {
             </div>
 
             <div className="space-y-2.5">
-              {ageMeta.suggestions.map((s) => (
-                <button
-                  key={s.title}
-                  onClick={() => sendMessage(s.prompt)}
-                  className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between text-left transition-colors"
-                >
-                  <div>
-                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">{s.title}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{s.sub}</div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                </button>
-              ))}
+              {ageMeta.suggestions.map((s, idx) => {
+                const starterStyles = [
+                  { bg: 'bg-sky-50 dark:bg-sky-950/50 text-[#0056D2]', Icon: Lightbulb },
+                  { bg: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600', Icon: BookOpen },
+                  { bg: 'bg-violet-50 dark:bg-violet-950/50 text-violet-600', Icon: HelpCircle },
+                ][idx % 3];
+                const StarterIcon = starterStyles.Icon;
+                return (
+                  <button
+                    key={s.title}
+                    onClick={() => sendMessage(s.prompt)}
+                    className="w-full p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between gap-3 text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${starterStyles.bg}`}>
+                        <StarterIcon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-[#0D1B3E] dark:text-white truncate">{s.title}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{s.sub}</div>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </button>
+                );
+              })}
               <button
                 onClick={() => setOverlay({ type: 'scanner' })}
-                className="w-full p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 flex items-center justify-between text-left"
+                className="w-full p-3.5 sm:p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 flex items-center justify-between gap-3 text-left"
               >
-                <div className="flex items-center gap-3">
-                  <Camera className="w-5 h-5 text-[#0056D2]" />
-                  <div>
-                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl bg-[#0056D2] text-white flex items-center justify-center shrink-0">
+                    <Camera className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white truncate">
                       Snap a homework question
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
                       Take a photo or upload a worksheet image
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#0056D2]" />
+                <ArrowRight className="w-4 h-4 text-[#0056D2] shrink-0" />
               </button>
             </div>
           </div>
@@ -451,13 +471,13 @@ export const AskRileyView: React.FC = () => {
           e.preventDefault();
           void sendMessage(input);
         }}
-        className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800"
+        className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 min-w-0"
       >
         <button
           type="button"
           onClick={() => setOverlay({ type: 'scanner' })}
           aria-label="Scan homework"
-          className="min-w-[46px] min-h-[46px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-[#0056D2] shrink-0"
+          className="min-w-[44px] min-h-[44px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-[#0056D2] shrink-0"
         >
           <Camera className="w-5 h-5" />
         </button>
@@ -466,13 +486,13 @@ export const AskRileyView: React.FC = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={ageMeta.placeholder}
-          className="flex-1 min-h-[46px] px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white focus:outline-none focus:border-[#0056D2]"
+          className="w-0 flex-1 min-w-0 min-h-[44px] px-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white focus:outline-none focus:border-[#0056D2]"
         />
         <button
           type="submit"
           disabled={!input.trim() || sending}
           aria-label="Send message"
-          className="min-w-[46px] min-h-[46px] rounded-2xl bg-[#0056D2] hover:bg-[#0046AD] text-white flex items-center justify-center disabled:opacity-40 shrink-0"
+          className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0056D2] hover:bg-[#0046AD] text-white flex items-center justify-center disabled:opacity-40 shrink-0"
         >
           <Send className="w-4 h-4" />
         </button>
@@ -481,7 +501,7 @@ export const AskRileyView: React.FC = () => {
       {/* Personality Preferences Modal (PDF p.31) */}
       {showStyleModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4">
+          <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">
                 Riley Personality Preferences

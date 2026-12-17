@@ -93,23 +93,23 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top Bar */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'topic', topicId: topic.id })}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">
             Skills Quest · Step {stageStepNum} of 4
           </span>
           <button
             onClick={() => toggleSaveTopic(topic.id)}
             aria-label="Bookmark topic"
-            className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center ${
+            className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center shrink-0 ${
               isSaved
                 ? 'bg-[#0056D2] border-[#0056D2] text-white'
                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
@@ -120,7 +120,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
         </div>
 
         {/* 4-Step Horizontal Stepper */}
-        <div className="grid grid-cols-4 gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-4 gap-1 sm:gap-2 bg-white dark:bg-slate-900 p-1.5 sm:p-2 rounded-2xl border border-slate-200 dark:border-slate-800">
           {STAGES_BAR.map((st) => {
             const active = stage === st.key;
             const done = prog[st.key];
@@ -128,7 +128,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
               <button
                 key={st.key}
                 onClick={() => setOverlay({ type: 'lesson', topicId: topic.id, stage: st.key })}
-                className={`py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                className={`py-2 px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 min-w-0 transition-colors ${
                   active
                     ? 'bg-[#0056D2] text-white'
                     : done
@@ -136,8 +136,8 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                     : 'text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                {done && !active && <Check className="w-3.5 h-3.5" />}
-                <span>{st.label}</span>
+                {done && !active && <Check className="w-3 h-3 shrink-0" />}
+                <span className="truncate">{st.label}</span>
               </button>
             );
           })}
@@ -192,10 +192,10 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                 </div>
               </div>
 
-              <div className="px-4 py-3 bg-slate-900/90 flex items-center justify-between gap-2 text-xs">
+              <div className="px-3 sm:px-4 py-3 bg-slate-900/90 flex flex-wrap items-center justify-between gap-1.5 text-xs">
                 <button
                   onClick={() => setCaptionsOn(!captionsOn)}
-                  className={`px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 ${
                     captionsOn ? 'bg-[#0056D2] text-white' : 'bg-slate-800 text-slate-300'
                   }`}
                 >
@@ -207,14 +207,14 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                     const order: Array<'0.75x' | '1x' | '1.25x' | '1.5x'> = ['0.75x', '1x', '1.25x', '1.5x'];
                     setSpeed(order[(order.indexOf(speed) + 1) % order.length]);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 inline-flex items-center gap-1.5"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 inline-flex items-center gap-1.5"
                 >
                   <Gauge className="w-4 h-4" />
-                  <span>Speed {speed}</span>
+                  <span>{speed}</span>
                 </button>
                 <button
                   onClick={() => toggleSaveTopic(topic.id)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 inline-flex items-center gap-1.5"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200 inline-flex items-center gap-1.5"
                 >
                   <Bookmark className="w-4 h-4" />
                   <span>{isSaved ? 'Saved' : 'Save'}</span>
@@ -228,16 +228,16 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
             </div>
 
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <SafeAssetImage src={RL_ASSETS.rileyMascot} alt="Riley" className="w-11 h-11 rounded-xl object-cover" />
-                <div>
-                  <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">Need something explained?</div>
-                  <div className="text-xs text-slate-500">Ask RL for a quick, simple explanation.</div>
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <SafeAssetImage src={RL_ASSETS.rileyAvatar} alt="Riley" className="w-11 h-11 rounded-full object-cover shrink-0" />
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-[#0D1B3E] dark:text-white truncate">Need something explained?</div>
+                  <div className="text-xs text-slate-500 truncate">Ask RL for a quick explanation.</div>
                 </div>
               </div>
               <button
                 onClick={() => askRileyWithPrompt(`Can you give me a simple explanation of "${topic.title}"?`)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300 text-xs font-semibold whitespace-nowrap"
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300 text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 Ask RL
               </button>
@@ -342,20 +342,20 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() => setSlidesFull(true)}
-                className="min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 min-w-0"
               >
-                <Maximize2 className="w-4 h-4" />
-                <span>Full screen</span>
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Full screen</span>
               </button>
               <button
                 onClick={() => setShowAllSlides(true)}
-                className="min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 min-w-0"
               >
-                <Grid className="w-4 h-4" />
-                <span>All slides</span>
+                <Grid className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">All slides</span>
               </button>
               <button
                 onClick={() =>
@@ -363,10 +363,10 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                     `Can you explain slide "${currentSlide.title}" from ${topic.title} in simpler words?`,
                   )
                 }
-                className="min-h-[44px] rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0056D2] dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0056D2] dark:text-sky-300 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 min-w-0"
               >
-                <Sparkles className="w-4 h-4" />
-                <span>Ask RL</span>
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Ask RL</span>
               </button>
             </div>
 
@@ -662,8 +662,8 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                   )}
 
                   {currentQuestion.type === 'numeric' ? (
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono-num text-lg font-bold text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-mono-num text-base sm:text-lg font-bold text-slate-700 dark:text-slate-300 shrink-0">
                         Answer =
                       </span>
                       <input
@@ -671,8 +671,8 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                         disabled={checked}
                         value={numericAns}
                         onChange={(e) => setNumericAns(e.target.value)}
-                        placeholder="Type your value"
-                        className="flex-1 min-h-[48px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num text-lg font-bold text-[#0D1B3E] dark:text-white"
+                        placeholder="Type value"
+                        className="w-0 flex-1 min-w-0 min-h-[48px] px-3.5 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num text-base sm:text-lg font-bold text-[#0D1B3E] dark:text-white"
                       />
                     </div>
                   ) : (
@@ -827,21 +827,35 @@ export const Daily5Modal: React.FC = () => {
       : picked === q.answer;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
-        <div className="flex items-center justify-between">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'none' })}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+          <span className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white truncate">
             Daily 5 · {state.streakCount} Day Streak
           </span>
-          <span className="text-xs font-semibold text-slate-500 tabular-nums">
+          <span className="text-xs font-semibold text-slate-500 tabular-nums shrink-0">
             {idx + 1} / {DAILY_5_QUESTIONS.length}
           </span>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white flex items-center gap-3">
+          <SafeAssetImage
+            src={RL_ASSETS.daily5Notebook}
+            alt="Your Daily 5"
+            className="w-12 h-12 rounded-xl object-contain shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="font-display font-bold text-sm">Your Daily 5</div>
+            <div className="text-[11px] text-sky-100 truncate">
+              {state.daily5CompletedIds.length} of {DAILY_5_QUESTIONS.length} completed today (+10 XP each)
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-5 gap-2">
@@ -865,8 +879,8 @@ export const Daily5Modal: React.FC = () => {
           ))}
         </div>
 
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
-          <h2 className="font-display text-xl font-bold text-[#0D1B3E] dark:text-white">{q.prompt}</h2>
+        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#0D1B3E] dark:text-white">{q.prompt}</h2>
           {q.highlightBox && (
             <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-center font-mono-num text-xl font-bold">
               {q.highlightBox}
