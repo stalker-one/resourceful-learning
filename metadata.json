@@ -1,0 +1,6 @@
+{
+  "name": "Resourceful Learning",
+  "description": "UK curriculum learning companion for Primary, KS3, GCSE, and A-Level students with Skills Quest, GCSE English Hub, Ask Riley AI tutor, Homework Scanner, games, and study tools.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

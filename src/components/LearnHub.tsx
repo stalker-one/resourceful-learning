@@ -1,0 +1,619 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  FileText,
+  Layers,
+  Lock,
+  Play,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Target,
+  Trophy,
+} from 'lucide-react';
+import { SUBJECTS, TOPICS, UNITS, YEAR_OPTIONS } from '../data/curriculum';
+import { useRLStore } from '../context/RLStoreContext';
+import { RL_ASSETS, SafeAssetImage, SubjectIcon } from './RLArtwork';
+
+export const LearnHub: React.FC = () => {
+  const { state, setYearAndKeyStage, setOverlay } = useRLStore();
+  const [browseAllYears, setBrowseAllYears] = useState(false);
+
+  const ks = state.profile.keyStage;
+  const visibleSubjects = browseAllYears
+    ? SUBJECTS
+    : SUBJECTS.filter((s) => s.keyStages.includes(ks));
+
+  const continueTopic =
+    TOPICS.find((t) => t.keyStages.includes(ks) && state.topicProgress[t.id] && !state.topicProgress[t.id].quiz) ||
+    TOPICS.find((t) => t.keyStages.includes(ks)) ||
+    TOPICS[0];
+
+  const cProg = state.topicProgress[continueTopic.id] || { video: false, slides: false, practise: false, quiz: false };
+  const cPct = Math.round(([cProg.video, cProg.slides, cProg.practise, cProg.quiz].filter(Boolean).length / 4) * 100);
+
+  return (
+    <div className="space-y-6 pb-8">
+      {/* Header + Year Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
+            Learn
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Your subjects. Your pace. Your way.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <select
+              value={state.profile.yearGroup}
+              onChange={(e) => setYearAndKeyStage(e.target.value)}
+              aria-label="Select Year Group"
+              className="appearance-none min-h-[42px] pl-4 pr-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-[#0D1B3E] dark:text-white cursor-pointer"
+            >
+              {YEAR_OPTIONS.map((y) => (
+                <option key={y.label} value={y.label}>
+                  {y.badge}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+          <button
+            onClick={() => setOverlay({ type: 'search' })}
+            className="min-h-[42px] px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-2"
+          >
+            <Search className="w-4 h-4" />
+            <span className="hidden sm:inline">Find topic</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Continue Learning Banner */}
+      <section>
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="font-display text-base sm:text-lg font-bold text-[#0D1B3E] dark:text-white">
+            Continue learning
+          </h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Shared ID: {continueTopic.sharedTopicId}
+          </span>
+        </div>
+        <button
+          onClick={() => setOverlay({ type: 'topic', topicId: continueTopic.id })}
+          className="w-full p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] transition-colors flex items-center justify-between gap-4 text-left shadow-xs"
+        >
+          <div className="flex items-center gap-4 min-w-0 flex-1">
+            <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-400 flex items-center justify-center shrink-0">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {continueTopic.yearLabel}
+              </div>
+              <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white truncate">
+                {continueTopic.title}
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#0056D2] rounded-full" style={{ width: `${Math.max(cPct, 25)}%` }} />
+                </div>
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                  {cPct}% complete
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="w-11 h-11 rounded-full bg-[#0056D2] text-white flex items-center justify-center shrink-0">
+            <Play className="w-5 h-5 fill-current ml-0.5" />
+          </div>
+        </button>
+      </section>
+
+      {/* My Subjects Grid */}
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display text-base sm:text-lg font-bold text-[#0D1B3E] dark:text-white">
+            My subjects
+          </h2>
+          <button
+            onClick={() => setBrowseAllYears(!browseAllYears)}
+            className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 hover:underline"
+          >
+            {browseAllYears ? `Filter to ${state.profile.yearGroup}` : 'Browse all subjects'}
+          </button>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {visibleSubjects.map((subj) => {
+            const subjectTopics = TOPICS.filter((t) => t.subjectId === subj.id);
+            const completedCount = subjectTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+
+            return (
+              <button
+                key={subj.id}
+                onClick={() =>
+                  subj.id === 'english' && ks === 'gcse'
+                    ? setOverlay({ type: 'english-hub' })
+                    : setOverlay({ type: 'subject', subjectId: subj.id })
+                }
+                className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] transition-colors flex items-center justify-between gap-4 text-left shadow-xs"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${subj.accentBg} ${subj.accentText}`}>
+                    <SubjectIcon iconKey={subj.iconKey} className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
+                      {subj.name}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {subjectTopics.length} topics · {completedCount} mastered
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* GCSE English Literature Dedicated Hub Card */}
+      <section className="rounded-3xl bg-gradient-to-r from-[#2D1B69] to-[#4C1D95] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <SafeAssetImage
+            src={RL_ASSETS.macbethHero}
+            alt="GCSE English Literature Hub"
+            className="w-16 h-16 rounded-2xl object-cover border border-white/20 shrink-0"
+          />
+          <div>
+            <div className="text-xs font-medium text-purple-200">
+              GCSE English Literature Hub
+            </div>
+            <h3 className="font-display text-lg font-bold mt-0.5">
+              Macbeth, Romeo &amp; Juliet, A Christmas Carol &amp; more
+            </h3>
+            <p className="text-xs text-purple-100/90 mt-0.5">
+              Dedicated plot, characters, themes, key quotations &amp; exam quizzes.
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={() => setOverlay({ type: 'english-hub' })}
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-[#2D1B69] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap hover:bg-purple-50"
+        >
+          <span>Open English Hub</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </section>
+    </div>
+  );
+};
+
+export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectId }) => {
+  const { state, setOverlay } = useRLStore();
+  const [searchTerm, setSearchTerm] = useState('');
+  const subject = SUBJECTS.find((s) => s.id === subjectId) || SUBJECTS[0];
+  const units = UNITS.filter(
+    (u) =>
+      u.subjectId === subject.id &&
+      (u.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        u.description.toLowerCase().includes(searchTerm.toLowerCase())),
+  );
+  const subjectTopics = TOPICS.filter((t) => t.subjectId === subject.id);
+  const firstTopic = subjectTopics[0];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
+      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => setOverlay({ type: 'none' })}
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            {state.profile.keyStage.toUpperCase()} · Subject Overview
+          </span>
+          {subject.id === 'english' ? (
+            <button
+              onClick={() => setOverlay({ type: 'english-hub' })}
+              className="text-xs font-semibold text-[#0056D2] dark:text-sky-400"
+            >
+              English Hub
+            </button>
+          ) : (
+            <div className="w-10" />
+          )}
+        </div>
+
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold text-[#0056D2] dark:text-sky-400">
+              {state.profile.yearGroup}
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white mt-0.5">
+              {subject.name}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+              {subject.shortDesc}
+            </p>
+          </div>
+          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${subject.accentBg} ${subject.accentText}`}>
+            <SubjectIcon iconKey={subject.iconKey} className="w-8 h-8" />
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={`Search within ${subject.name}`}
+            className="w-full min-h-[46px] pl-10 pr-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white"
+          />
+        </div>
+
+        {firstTopic && (
+          <button
+            onClick={() => setOverlay({ type: 'topic', topicId: firstTopic.id })}
+            className="w-full p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 flex items-center justify-between gap-3 text-left"
+          >
+            <div>
+              <div className="text-xs font-semibold text-[#0056D2] dark:text-sky-400">
+                Continue learning
+              </div>
+              <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white">
+                {firstTopic.title}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-full bg-[#0056D2] text-white flex items-center justify-center shrink-0">
+              <Play className="w-4 h-4 fill-current ml-0.5" />
+            </div>
+          </button>
+        )}
+
+        <div className="space-y-3">
+          <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">Units</h2>
+          {units.map((unit) => {
+            const unitTopics = TOPICS.filter((t) => t.unitId === unit.id);
+            const done = unitTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+            const pct = unitTopics.length ? Math.round((done / unitTopics.length) * 100) : 0;
+
+            return (
+              <button
+                key={unit.id}
+                onClick={() => setOverlay({ type: 'unit', unitId: unit.id })}
+                className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between gap-4 text-left transition-colors"
+              >
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${subject.accentBg} ${subject.accentText}`}>
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {unit.numberLabel} · {done} of {unitTopics.length} topics
+                    </div>
+                    <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white">
+                      {unit.title}
+                    </div>
+                    <div className="mt-2 h-1.5 w-full max-w-xs bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#0056D2] rounded-full" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const UnitTopicsModal: React.FC<{ unitId: string }> = ({ unitId }) => {
+  const { state, setOverlay } = useRLStore();
+  const unit = UNITS.find((u) => u.id === unitId) || UNITS[0];
+  const unitTopics = TOPICS.filter((t) => t.unitId === unit.id);
+  const completedCount = unitTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+  const pct = unitTopics.length ? Math.round((completedCount / unitTopics.length) * 100) : 0;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
+      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => setOverlay({ type: 'subject', subjectId: unit.subjectId })}
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <span className="text-xs font-semibold text-slate-500">{unit.numberLabel}</span>
+          <div className="w-10" />
+        </div>
+
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+            {unit.numberLabel}: {unit.title}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {unit.description}
+          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div className="h-full bg-[#0056D2] rounded-full" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-xs font-bold text-[#0D1B3E] dark:text-white tabular-nums">
+              {completedCount}/{unitTopics.length} ({pct}%)
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <h2 className="font-display text-base font-bold text-[#0D1B3E] dark:text-white">Topics</h2>
+          {unitTopics.map((topic) => {
+            const p = state.topicProgress[topic.id];
+            const stagesDone = p ? [p.video, p.slides, p.practise, p.quiz].filter(Boolean).length : 0;
+            const statusLabel =
+              stagesDone === 4 ? 'Completed' : stagesDone > 0 ? 'In progress' : 'Not started';
+
+            return (
+              <button
+                key={topic.id}
+                onClick={() => setOverlay({ type: 'topic', topicId: topic.id })}
+                className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between gap-3 text-left transition-colors"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      stagesDone === 4
+                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                        : stagesDone > 0
+                        ? 'bg-sky-50 text-[#0056D2] dark:bg-sky-950/60 dark:text-sky-400'
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                    }`}
+                  >
+                    {stagesDone === 4 ? <Check className="w-5 h-5" /> : <Play className="w-4 h-4 fill-current" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm sm:text-base text-[#0D1B3E] dark:text-white truncate">
+                      {topic.title}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {topic.sharedTopicId} · {stagesDone}/4 stages
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-xs font-semibold whitespace-nowrap ${
+                    stagesDone === 4
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : stagesDone > 0
+                      ? 'text-[#0056D2] dark:text-sky-400'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {statusLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Unit Challenge Banner (PDF p.17) */}
+        {unitTopics[0] && (
+          <div className="p-5 rounded-3xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <Trophy className="w-9 h-9 text-amber-500 shrink-0" />
+              <div>
+                <div className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                  UNIT CHALLENGE
+                </div>
+                <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
+                  {unit.numberLabel} Test — {unit.trophyTitle}
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-400">
+                  Check your understanding across this unit
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setOverlay({ type: 'lesson', topicId: unitTopics[0].id, stage: 'quiz' })}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0D1B3E] dark:bg-white text-white dark:text-[#0D1B3E] text-xs font-bold whitespace-nowrap"
+            >
+              Start Test
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }) => {
+  const { state, setOverlay, toggleSaveTopic, completeTopicStage } = useRLStore();
+  const topic = TOPICS.find((t) => t.id === topicId) || TOPICS[0];
+  const prog = state.topicProgress[topic.id] || {
+    video: false,
+    slides: false,
+    practise: false,
+    quiz: false,
+  };
+  const isSaved = state.savedTopicIds.includes(topic.id);
+  const doneCount = [prog.video, prog.slides, prog.practise, prog.quiz].filter(Boolean).length;
+  const pct = Math.round((doneCount / 4) * 100);
+
+  const stages = [
+    {
+      key: 'video' as const,
+      step: 1,
+      title: 'Watch video',
+      sub: 'Understand the topic clearly',
+      icon: Play,
+      done: prog.video,
+      unlocked: true,
+    },
+    {
+      key: 'slides' as const,
+      step: 2,
+      title: 'Read slides',
+      sub: 'Learn key information & worked examples',
+      icon: FileText,
+      done: prog.slides,
+      unlocked: true,
+    },
+    {
+      key: 'practise' as const,
+      step: 3,
+      title: 'Flashcards',
+      sub:
+        prog.practiseSource === 'worksheet'
+          ? 'Practise stage synced from Website Worksheet'
+          : 'Remember key facts & methods (syncs with Website Worksheet)',
+      icon: Sparkles,
+      done: prog.practise,
+      unlocked: true,
+    },
+    {
+      key: 'quiz' as const,
+      step: 4,
+      title: 'Quick quiz',
+      sub: 'Test your understanding and complete the topic',
+      icon: Target,
+      done: prog.quiz,
+      unlocked: true,
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
+      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+        {/* Top bar */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => setOverlay({ type: 'unit', unitId: topic.unitId })}
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <span className="text-xs font-medium text-slate-500">
+            {topic.yearLabel} · {topic.sharedTopicId}
+          </span>
+          <button
+            onClick={() => toggleSaveTopic(topic.id)}
+            aria-label={isSaved ? 'Remove bookmark' : 'Save topic'}
+            className={`min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center ${
+              isSaved
+                ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-current' : ''}`} />
+          </button>
+        </div>
+
+        {/* Topic Hero */}
+        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
+            {topic.title}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5">{topic.description}</p>
+          <div className="mt-4 flex items-center gap-3">
+            <div className="flex-1 h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div className="h-full bg-[#0056D2] rounded-full transition-all" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-xs font-bold text-[#0D1B3E] dark:text-white tabular-nums">
+              {pct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Skills Quest 4-Stage List */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
+                Skills Quest
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Complete all 4 stages in sync across website &amp; app.
+              </p>
+            </div>
+            <button
+              onClick={() => completeTopicStage(topic.id, 'practise', { source: 'worksheet', xpAmount: 25 })}
+              className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 inline-flex items-center gap-1 hover:underline"
+              title="Simulate completing the Website Worksheet for Stage 3"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sync Website Worksheet</span>
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {stages.map((st) => (
+              <button
+                key={st.key}
+                onClick={() => setOverlay({ type: 'lesson', topicId: topic.id, stage: st.key })}
+                className={`w-full p-4 rounded-2xl border flex items-center justify-between gap-4 text-left transition-colors ${
+                  st.done
+                    ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#0056D2]'
+                }`}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                      st.done
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-400'
+                    }`}
+                  >
+                    {st.done ? <Check className="w-5 h-5" /> : <st.icon className="w-5 h-5" />}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      Step {st.step}
+                    </div>
+                    <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white">
+                      {st.title}
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400 truncate">{st.sub}</div>
+                  </div>
+                </div>
+                <span
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    st.done
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                      : 'bg-[#0056D2] text-white'
+                  }`}
+                >
+                  {st.done ? 'Completed' : 'Start →'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Trophy Banner */}
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3.5">
+          <Trophy className="w-8 h-8 text-amber-500 shrink-0" />
+          <div className="text-xs text-slate-700 dark:text-slate-300">
+            Complete all 4 steps to finish this topic, earn <strong>+{topic.xpReward} XP</strong> without duplicates, and move closer to your unit trophy.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

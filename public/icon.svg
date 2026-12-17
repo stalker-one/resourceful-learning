@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0056D2"/>
+  <circle cx="256" cy="256" r="158" fill="#1D7AFC"/>
+  <ellipse cx="256" cy="256" rx="88" ry="158" stroke="#93C5FD" stroke-width="10" opacity="0.55"/>
+  <line x1="98" y1="256" x2="414" y2="256" stroke="#93C5FD" stroke-width="10" opacity="0.55"/>
+  <path d="M96 320C140 288 320 198 416 176" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <rect x="148" y="156" width="68" height="68" rx="16" fill="#7C3AED"/>
+  <path d="M168 178H196M168 192H196M168 206H188" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <rect x="234" y="144" width="68" height="68" rx="16" fill="#0EA5E9"/>
+  <text x="268" y="191" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="800" font-size="30">RL</text>
+  <rect x="136" y="242" width="68" height="68" rx="16" fill="#F59E0B"/>
+  <text x="170" y="287" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="800" font-size="28">Aa</text>
+  <rect x="222" y="232" width="68" height="68" rx="16" fill="#10B981"/>
+  <text x="256" y="278" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="800" font-size="28">+-</text>
+  <rect x="308" y="220" width="68" height="68" rx="16" fill="#2563EB" stroke="#FFFFFF" stroke-width="4"/>
+  <text x="342" y="266" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="800" font-size="34">R</text>
+</svg>

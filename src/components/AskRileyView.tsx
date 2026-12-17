@@ -1,0 +1,566 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  Eye,
+  Flag,
+  HelpCircle,
+  Lightbulb,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { TOPICS } from '../data/curriculum';
+import { useRLStore } from '../context/RLStoreContext';
+import type { RileyMessage, RileyPersonalityId } from '../types/rl';
+import { RL_ASSETS, SafeAssetImage } from './RLArtwork';
+
+const PERSONALITY_OPTIONS: Array<{ id: RileyPersonalityId; label: string; desc: string }> = [
+  { id: 'balanced', label: 'Balanced (Default)', desc: 'Friendly, helpful, encouraging and occasionally funny.' },
+  { id: 'more_fun', label: 'More Fun', desc: 'More humour, creative examples and mini-challenges.' },
+  { id: 'keep_it_simple', label: 'Keep It Simple', desc: 'Short explanations with minimal distractions.' },
+  { id: 'challenge_me', label: 'Challenge Me', desc: 'More probing questions and independent thinking.' },
+  { id: 'extra_support', label: 'Extra Support', desc: 'Patient explanations, smaller steps and encouragement.' },
+  { id: 'exam_focused', label: 'Exam Focused', desc: 'Prioritises exam techniques and mark schemes.' },
+];
+
+export const AskRileyView: React.FC = () => {
+  const {
+    state,
+    setOverlay,
+    setRileyPersonality,
+    pushRileyMessages,
+    clearRileyMessages,
+    queuedRileyPrompt,
+    consumeQueuedRileyPrompt,
+  } = useRLStore();
+
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [showStyleModal, setShowStyleModal] = useState(false);
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState('Inaccurate or confusing explanation');
+  const [reportSent, setReportSent] = useState(false);
+  const [practiceInputs, setPracticeInputs] = useState<Record<string, string>>({});
+  const [practiceRevealed, setPracticeRevealed] = useState<Record<string, boolean>>({});
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const ks = state.profile.keyStage;
+  const ageMeta =
+    ks === 'primary'
+      ? {
+          greeting: 'What shall we learn today?',
+          suggestions: [
+            { title: 'Help me understand', sub: 'Adding fractions simply', prompt: 'Can you explain how to add fractions in a fun way?' },
+            { title: 'Help with my maths', sub: 'Practise my 7 times table', prompt: 'Can you test me on my 7 times table with hints?' },
+            { title: 'Ask a question', sub: 'Why do plants need sunlight?', prompt: 'Why do plants need sunlight to grow?' },
+          ],
+          placeholder: 'Ask me anything...',
+        }
+      : ks === 'ks3'
+      ? {
+          greeting: 'What can I help you with?',
+          suggestions: [
+            { title: 'Explain a topic', sub: 'Photosynthesis step by step', prompt: 'What is photosynthesis? Can you explain it simply?' },
+            { title: 'Help with homework', sub: 'Algebraic expressions', prompt: 'How do I simplify algebraic expressions like 3x + 4y + 2x?' },
+            { title: 'Test my knowledge', sub: 'Quick science check', prompt: 'Can you test me on cells and microscopes with one question?' },
+          ],
+          placeholder: 'Ask a question...',
+        }
+      : {
+          greeting: 'What are you working on?',
+          suggestions: [
+            { title: 'Explain a topic', sub: 'Macbeth: The Witches & Ambition', prompt: 'Can you explain what the Witches represent in Macbeth?' },
+            { title: 'Help with homework', sub: 'Simultaneous equations', prompt: "I don't understand simultaneous equations. Can you break it down?" },
+            { title: 'Test my knowledge', sub: 'GCSE Physics Particle Model', prompt: 'Can you test me on particle model of matter with a quick GCSE question?' },
+          ],
+          placeholder: 'Ask a learning question...',
+        };
+
+  const sendMessage = async (textToSend: string) => {
+    const trimmed = textToSend.trim();
+    if (!trimmed || sending) return;
+    setError('');
+    setInput('');
+
+    const userMsg: RileyMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: trimmed,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    const historyPayload = [...state.rileyMessages, userMsg].map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    pushRileyMessages([userMsg]);
+    setSending(true);
+
+    try {
+      const res = await fetch('/api/riley/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: trimmed,
+          history: historyPayload,
+          keyStage: state.profile.keyStage,
+          personality: state.profile.rileyPersonality,
+          yearLabel: state.profile.yearGroup,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Riley could not respond right now.');
+        return;
+      }
+
+      const assistantMsg: RileyMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        text: data.reply || 'Let’s work through this together!',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        keyTakeaway: data.keyTakeaway,
+        workedExample: data.workedExample?.steps?.length ? data.workedExample : undefined,
+        practiceQuestion: data.practiceQuestion?.prompt ? data.practiceQuestion : undefined,
+        followUpPrompts: data.followUpPrompts,
+        recommendedTopicIds: data.recommendedTopicIds,
+      };
+      pushRileyMessages([assistantMsg]);
+    } catch {
+      setError('Unable to reach Riley right now. Please check your connection and try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (queuedRileyPrompt) {
+      const prompt = queuedRileyPrompt;
+      consumeQueuedRileyPrompt();
+      void sendMessage(prompt);
+    }
+  }, [queuedRileyPrompt]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [state.rileyMessages.length, sending]);
+
+  const submitReport = async () => {
+    await fetch('/api/riley/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: reportTarget, reason: reportReason }),
+    }).catch(() => {});
+    setReportSent(true);
+    setTimeout(() => {
+      setReportTarget(null);
+      setReportSent(false);
+    }, 1200);
+  };
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-140px)] lg:h-[calc(100vh-100px)] pb-2">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <SafeAssetImage
+            src={RL_ASSETS.rileyMascot}
+            alt="Ask Riley"
+            className="w-11 h-11 rounded-2xl object-cover border border-slate-200 dark:border-slate-700"
+          />
+          <div>
+            <h1 className="font-display font-extrabold text-base sm:text-lg text-[#0D1B3E] dark:text-white flex items-center gap-1.5">
+              <span>Ask Riley</span>
+              <Sparkles className="w-4 h-4 text-[#0056D2]" />
+            </h1>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {state.profile.yearGroup} · {PERSONALITY_OPTIONS.find((p) => p.id === state.profile.rileyPersonality)?.label}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowStyleModal(true)}
+            className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1.5"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#0056D2]" />
+            <span className="hidden sm:inline">Style</span>
+          </button>
+          <button
+            onClick={() => setOverlay({ type: 'scanner' })}
+            className="min-h-[40px] px-3 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span>Scan</span>
+          </button>
+          {state.rileyMessages.length > 0 && (
+            <button
+              onClick={clearRileyMessages}
+              aria-label="New chat"
+              className="min-w-[40px] min-h-[40px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-rose-600"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Chat Body */}
+      <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
+        {state.rileyMessages.length === 0 ? (
+          <div className="max-w-2xl mx-auto py-4 space-y-6">
+            <div className="flex flex-col sm:flex-row items-center gap-5 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <SafeAssetImage
+                src={RL_ASSETS.rileyMascot}
+                alt="Riley"
+                className="w-24 h-24 rounded-3xl object-cover shrink-0"
+              />
+              <div className="text-center sm:text-left">
+                <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+                  {ageMeta.greeting}
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                  Homework, tricky topics or a little revision — I’ll guide you step by step so it clicks.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {ageMeta.suggestions.map((s) => (
+                <button
+                  key={s.title}
+                  onClick={() => sendMessage(s.prompt)}
+                  className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex items-center justify-between text-left transition-colors"
+                >
+                  <div>
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">{s.title}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{s.sub}</div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-400" />
+                </button>
+              ))}
+              <button
+                onClick={() => setOverlay({ type: 'scanner' })}
+                className="w-full p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 flex items-center justify-between text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <Camera className="w-5 h-5 text-[#0056D2]" />
+                  <div>
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">
+                      Snap a homework question
+                    </div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                      Take a photo or upload a worksheet image
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#0056D2]" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4 max-w-3xl mx-auto">
+            {state.rileyMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.role === 'user' ? (
+                  <div className="max-w-[85%] bg-[#0056D2] text-white px-4 py-3 rounded-2xl rounded-tr-sm text-sm space-y-2">
+                    {msg.imagePreview && (
+                      <img
+                        src={msg.imagePreview}
+                        alt="Scanned question"
+                        className="w-48 rounded-xl border border-white/20"
+                      />
+                    )}
+                    <p className="whitespace-pre-wrap">{msg.text}</p>
+                  </div>
+                ) : (
+                  <div className="max-w-[92%] sm:max-w-[85%] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl rounded-tl-sm p-4 sm:p-5 space-y-3.5 shadow-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#0056D2] dark:text-sky-400">Riley</span>
+                      <button
+                        onClick={() => setReportTarget(msg.text)}
+                        className="text-xs text-slate-400 hover:text-rose-600 inline-flex items-center gap-1"
+                        title="Report a Response"
+                      >
+                        <Flag className="w-3 h-3" />
+                        <span>Report</span>
+                      </button>
+                    </div>
+
+                    <p className="text-sm text-[#0D1B3E] dark:text-slate-100 whitespace-pre-wrap leading-relaxed">
+                      {msg.text}
+                    </p>
+
+                    {msg.workedExample && (
+                      <div className="p-3.5 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 space-y-2">
+                        <div className="text-xs font-bold text-[#0056D2] dark:text-sky-300">
+                          {msg.workedExample.title}
+                        </div>
+                        <ol className="space-y-1 text-xs text-slate-700 dark:text-slate-200 list-decimal list-inside">
+                          {msg.workedExample.steps.map((s, idx) => (
+                            <li key={idx}>{s}</li>
+                          ))}
+                        </ol>
+                        {msg.workedExample.result && (
+                          <div className="pt-1 font-mono-num text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                            {msg.workedExample.result}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {msg.keyTakeaway && (
+                      <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                        <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                        <span>
+                          <strong>Key takeaway:</strong> {msg.keyTakeaway}
+                        </span>
+                      </div>
+                    )}
+
+                    {msg.practiceQuestion && (
+                      <div className="p-3.5 rounded-2xl bg-violet-50/80 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/50 space-y-2">
+                        <div className="text-xs font-bold text-violet-800 dark:text-violet-300">
+                          Try one yourself
+                        </div>
+                        <p className="text-xs sm:text-sm font-medium text-[#0D1B3E] dark:text-white">
+                          {msg.practiceQuestion.prompt}
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={practiceInputs[msg.id] || ''}
+                            onChange={(e) =>
+                              setPracticeInputs((p) => ({ ...p, [msg.id]: e.target.value }))
+                            }
+                            placeholder="Your answer..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                          />
+                          <button
+                            onClick={() =>
+                              setPracticeRevealed((p) => ({ ...p, [msg.id]: true }))
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold"
+                          >
+                            Check
+                          </button>
+                        </div>
+                        {practiceRevealed[msg.id] && (
+                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                            <div>
+                              <strong>Hint:</strong> {msg.practiceQuestion.hint}
+                            </div>
+                            <div className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                              Expected: {msg.practiceQuestion.expectedAnswer}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Verified RL Resources */}
+                    {msg.recommendedTopicIds && msg.recommendedTopicIds.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        <div className="text-xs font-semibold text-slate-500">Related RL Resources</div>
+                        <div className="flex flex-wrap gap-2">
+                          {msg.recommendedTopicIds.map((tid) => {
+                            const matched = TOPICS.find(
+                              (t) => t.sharedTopicId === tid || t.id === tid,
+                            );
+                            if (tid.startsWith('RL-E1')) {
+                              return (
+                                <button
+                                  key={tid}
+                                  onClick={() => setOverlay({ type: 'english-hub', initialSlug: 'macbeth' })}
+                                  className="px-3 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 text-xs font-semibold text-purple-800 dark:text-purple-300 inline-flex items-center gap-1.5"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                  <span>GCSE English Hub: Macbeth</span>
+                                </button>
+                              );
+                            }
+                            if (!matched) return null;
+                            return (
+                              <button
+                                key={tid}
+                                onClick={() => setOverlay({ type: 'topic', topicId: matched.id })}
+                                className="px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-xs font-semibold text-[#0056D2] dark:text-sky-300 inline-flex items-center gap-1.5"
+                              >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>{matched.title}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Follow-up prompt chips */}
+                    {msg.followUpPrompts && msg.followUpPrompts.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {msg.followUpPrompts.map((fp) => (
+                          <button
+                            key={fp}
+                            onClick={() => sendMessage(fp)}
+                            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-[#0D1B3E] dark:text-slate-200"
+                          >
+                            {fp}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {sending && (
+              <div className="flex justify-start">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-500">
+                  Riley is thinking through the clearest explanation...
+                </div>
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <div className="mb-2 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Composer */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void sendMessage(input);
+        }}
+        className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800"
+      >
+        <button
+          type="button"
+          onClick={() => setOverlay({ type: 'scanner' })}
+          aria-label="Scan homework"
+          className="min-w-[46px] min-h-[46px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-[#0056D2] shrink-0"
+        >
+          <Camera className="w-5 h-5" />
+        </button>
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={ageMeta.placeholder}
+          className="flex-1 min-h-[46px] px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-[#0D1B3E] dark:text-white focus:outline-none focus:border-[#0056D2]"
+        />
+        <button
+          type="submit"
+          disabled={!input.trim() || sending}
+          aria-label="Send message"
+          className="min-w-[46px] min-h-[46px] rounded-2xl bg-[#0056D2] hover:bg-[#0046AD] text-white flex items-center justify-center disabled:opacity-40 shrink-0"
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </form>
+
+      {/* Personality Preferences Modal (PDF p.31) */}
+      {showStyleModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">
+                Riley Personality Preferences
+              </h3>
+              <button onClick={() => setShowStyleModal(false)} className="p-1.5">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Choose how Riley communicates with you across explanations and hints.
+            </p>
+            <div className="space-y-2">
+              {PERSONALITY_OPTIONS.map((opt) => {
+                const active = state.profile.rileyPersonality === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => {
+                      setRileyPersonality(opt.id);
+                      setShowStyleModal(false);
+                    }}
+                    className={`w-full p-3.5 rounded-2xl border text-left transition-colors ${
+                      active
+                        ? 'border-[#0056D2] bg-sky-50/80 dark:bg-sky-950/40'
+                        : 'border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">{opt.label}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Report a Response Modal (PDF p.47 Safety & Safeguarding) */}
+      {reportTarget && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">
+                Report a Response
+              </h3>
+              <button onClick={() => setReportTarget(null)} className="p-1.5">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {reportSent ? (
+              <div className="py-6 text-center space-y-2">
+                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+                <div className="font-bold text-sm">Thank you — report submitted for safeguarding review.</div>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Help keep Resourceful Learning safe and accurate. Tell us why you’re flagging this message:
+                </p>
+                <select
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                >
+                  <option>Inaccurate or confusing explanation</option>
+                  <option>Inappropriate or unsafe content</option>
+                  <option>Wrong year group / difficulty</option>
+                </select>
+                <button
+                  onClick={submitReport}
+                  className="w-full min-h-[44px] rounded-xl bg-rose-600 text-white text-sm font-semibold"
+                >
+                  Submit Report
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
