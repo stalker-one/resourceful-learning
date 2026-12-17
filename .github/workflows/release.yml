@@ -66,8 +66,38 @@ jobs:
           name: android-apk
           path: ResourcefulLearning-Android.apk
 
+  create-github-release:
+    needs: [build-pwa, build-android]
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.tag.outputs.tag_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - id: tag
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "tag_name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag_name=v1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release with Android APK & PWA bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: Resourceful Learning Mobile Release (${{ github.run_number }})
+          generate_release_notes: true
+          files: |
+            artifacts/android-apk/ResourcefulLearning-Android.apk
+            artifacts/web-pwa-bundle/ResourcefulLearning-Web-PWA.tar.gz
+
   build-ios:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -120,22 +150,18 @@ jobs:
           name: ios-ipa
           path: ResourcefulLearning-iOS-unsigned.ipa
 
-  create-github-release:
-    needs: [build-pwa, build-android, build-ios]
+  attach-ios-to-release:
+    needs: [create-github-release, build-ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: ios-ipa
           path: artifacts
 
-      - name: Publish GitHub Release with Android, iOS & PWA packages
+      - name: Attach iOS IPA to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
-          target_commitish: ${{ github.sha }}
-          name: Resourceful Learning Mobile Release (${{ github.run_number }})
-          generate_release_notes: true
+          tag_name: ${{ needs.create-github-release.outputs.tag_name }}
           files: |
-            artifacts/android-apk/ResourcefulLearning-Android.apk
-            artifacts/ios-ipa/ResourcefulLearning-iOS-unsigned.ipa
-            artifacts/web-pwa-bundle/ResourcefulLearning-Web-PWA.tar.gz
+            artifacts/ResourcefulLearning-iOS-unsigned.ipa
