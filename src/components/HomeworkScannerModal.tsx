@@ -172,8 +172,8 @@ export const HomeworkScannerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/95 text-white overflow-y-auto">
-      <div className="max-w-xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-slate-950/95 text-white overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
             onClick={() => {

@@ -90,26 +90,28 @@ export const OnboardingFlow: React.FC = () => {
 
   if (state.phase === 'splash') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-white via-[#F4F8FF] to-[#E3EEFF] dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6">
-        <div className="flex flex-col items-center text-center animate-fade-in">
-          <SafeAssetImage
-            src={RL_ASSETS.globeLogo}
-            alt="Resourceful Learning"
-            className="w-28 h-28 rounded-3xl object-cover shadow-lg border border-slate-200 dark:border-slate-700 mb-6"
-            fallbackLabel="RL"
-          />
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
-            Resourceful Learning
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300">
-            Learning, made simpler.
-          </p>
-          <button
-            onClick={() => setPhase('welcome')}
-            className="mt-8 px-6 py-2.5 rounded-xl bg-[#0056D2] text-white text-sm font-semibold hover:bg-[#0046AD] transition-colors min-h-[44px]"
-          >
-            Continue
-          </button>
+      <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div className="w-full max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-white via-[#F4F8FF] to-[#E3EEFF] dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 p-6 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
+          <div className="flex flex-col items-center text-center animate-fade-in">
+            <SafeAssetImage
+              src={RL_ASSETS.globeLogo}
+              alt="Resourceful Learning"
+              className="w-28 h-28 rounded-3xl object-cover shadow-lg border border-slate-200 dark:border-slate-700 mb-6"
+              fallbackLabel="RL"
+            />
+            <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
+              Resourceful Learning
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              Learning, made simpler.
+            </p>
+            <button
+              onClick={() => setPhase('welcome')}
+              className="mt-8 px-6 py-2.5 rounded-xl bg-[#0056D2] text-white text-sm font-semibold hover:bg-[#0046AD] transition-colors min-h-[44px]"
+            >
+              Continue
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -117,50 +119,46 @@ export const OnboardingFlow: React.FC = () => {
 
   if (state.phase === 'welcome') {
     return (
-      <div className="min-h-screen bg-[#F6F9FE] dark:bg-slate-950 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden grid lg:grid-cols-2 items-stretch">
-          {/* Left Hero Visual */}
-          <div className="bg-gradient-to-br from-[#EDF4FF] via-[#E1EDFF] to-[#D6E7FF] dark:from-slate-800 dark:to-slate-900 p-8 sm:p-10 flex flex-col justify-between">
-            <BrandHeaderLockup />
-            <div className="my-8 flex flex-col items-center text-center">
-              <SafeAssetImage
-                src={RL_ASSETS.rileyMascot}
-                alt="Riley, your Resourceful Learning companion"
-                className="w-52 h-52 sm:w-64 sm:h-64 rounded-3xl object-cover shadow-md border-4 border-white dark:border-slate-700"
-                fallbackLabel="Riley"
-              />
-              <p className="mt-4 text-xs font-medium text-[#0056D2] dark:text-sky-400">
-                Primary · Key Stage 3 · GCSE · A-Level
-              </p>
+      <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-y-auto">
+          {/* Mobile Hero Header */}
+          <div className="bg-gradient-to-br from-[#EDF4FF] via-[#E1EDFF] to-[#D6E7FF] dark:from-slate-800 dark:to-slate-900 px-5 pt-5 pb-6 flex flex-col items-center text-center">
+            <div className="w-full flex items-center justify-between">
+              <BrandHeaderLockup />
+              <span className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400">
+                KS1–A-Level
+              </span>
             </div>
-            <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between border-t border-slate-200/70 dark:border-slate-700 pt-4">
-              <span>One account across web &amp; mobile</span>
-              <span>learning.resourcefullearning.co.uk</span>
-            </div>
+            <SafeAssetImage
+              src={RL_ASSETS.rileyMascot}
+              alt="Riley, your Resourceful Learning companion"
+              className="mt-5 w-36 h-36 rounded-3xl object-cover shadow-md border-4 border-white dark:border-slate-700"
+              fallbackLabel="Riley"
+            />
           </div>
 
-          {/* Right Welcome Actions */}
-          <div className="p-8 sm:p-10 flex flex-col justify-between">
+          {/* Mobile Welcome Content & Actions */}
+          <div className="p-5 flex-1 flex flex-col justify-between space-y-5">
             <div>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight [text-wrap:balance]">
+              <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight [text-wrap:balance]">
                 School just got a little{' '}
                 <span className="text-[#0056D2] dark:text-sky-400 underline decoration-sky-400/60 decoration-4 underline-offset-4">
                   easier.
                 </span>
               </h1>
-              <p className="mt-3 text-slate-600 dark:text-slate-300 text-base">
+              <p className="mt-2 text-slate-600 dark:text-slate-300 text-sm">
                 Learn, revise, play and get instant homework help — all in one place.
               </p>
 
-              <div className="mt-7 space-y-3.5">
+              <div className="mt-5 space-y-2.5">
                 {[
                   { icon: BookOpen, title: 'Learn', desc: 'Understand school topics with videos & slides', bg: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400' },
                   { icon: Zap, title: 'Revise', desc: 'Remember more with flashcards & quizzes', bg: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400' },
                   { icon: Gamepad2, title: 'Play', desc: 'Fun educational games like Buzz Off & MegaMind', bg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' },
                   { icon: Sparkles, title: 'Ask Riley', desc: 'Get instant step-by-step homework help', bg: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
                 ].map((item) => (
-                  <div key={item.title} className="flex items-center gap-4 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
+                  <div key={item.title} className="flex items-center gap-3.5 p-2.5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
                       <item.icon className="w-5 h-5" />
                     </div>
                     <div>
@@ -172,7 +170,7 @@ export const OnboardingFlow: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-8 space-y-3">
+            <div className="space-y-2.5 pt-2">
               <button
                 onClick={() => {
                   setStep(1);
@@ -285,8 +283,9 @@ export const OnboardingFlow: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F9FE] dark:bg-slate-950 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8">
+    <div className="min-h-screen bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-5 flex flex-col justify-between">
+        <div>
         {/* Top bar */}
         <div className="flex items-center justify-between gap-4">
           <button
@@ -541,7 +540,7 @@ export const OnboardingFlow: React.FC = () => {
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Take a break, play a game and keep building your skills.
             </p>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
                 <SafeAssetImage src={RL_ASSETS.buzzOffBanner} alt="Buzz Off" className="w-full h-32 object-cover" />
                 <div className="p-3 bg-white dark:bg-slate-800/50">
@@ -674,7 +673,7 @@ export const OnboardingFlow: React.FC = () => {
         )}
 
         {/* Footer CTA */}
-        <div className="mt-8">
+        <div className="mt-6 pt-3">
           <button
             onClick={() => {
               if (step < totalSteps) {
@@ -698,6 +697,7 @@ export const OnboardingFlow: React.FC = () => {
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
         </div>
       </div>
     </div>

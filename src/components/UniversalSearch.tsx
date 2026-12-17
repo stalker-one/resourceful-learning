@@ -96,8 +96,8 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-3xl mx-auto px-4 py-4 sm:py-6 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5">
         {/* Top Search Header */}
         <div className="flex items-center gap-3">
           <button

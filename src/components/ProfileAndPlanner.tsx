@@ -353,8 +353,8 @@ export const MyPlannerModal: React.FC = () => {
   const todayDone = todayTasks.filter((t) => t.completed).length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-2xl mx-auto px-4 py-5 space-y-6 pb-20">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-20">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -561,8 +561,8 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
   const xpIntoLevel = state.xp % 200;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-2xl mx-auto px-4 py-5 space-y-6 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -645,7 +645,7 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
         )}
 
         {mode === 'achievements' && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-2 gap-3">
             {TROPHY_CATALOGUE.map((tr) => (
               <div
                 key={tr.id}
@@ -717,8 +717,8 @@ export const SettingsModal: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-2xl mx-auto px-4 py-5 space-y-6 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -797,18 +797,22 @@ export const SettingsModal: React.FC = () => {
             </button>
           </div>
 
-          {!isInstalled && (isInstallable || isIOS) && (
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          {!isInstalled && (
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
               <div>
-                <div className="font-semibold text-sm">Install RL App</div>
+                <div className="font-semibold text-sm">Install RL App (Android &amp; iOS)</div>
                 <div className="text-xs text-slate-500">
-                  {isIOS ? 'Tap Share → Add to Home Screen in Safari' : 'Install on your home screen'}
+                  {isIOS
+                    ? 'iOS Safari: Tap Share → Add to Home Screen'
+                    : isInstallable
+                    ? 'Ready to install directly to your home screen'
+                    : 'Android Chrome: Menu (⋮) → Install app / Add to Home screen'}
                 </div>
               </div>
               {isInstallable && (
                 <button
                   onClick={() => void install()}
-                  className="px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold shrink-0"
                 >
                   Install App
                 </button>

@@ -59,19 +59,19 @@ export const ExploreView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-5 pb-6">
+      <div className="flex flex-col gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
+          <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
             Explore
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Games, revision and useful tools.
           </p>
         </div>
 
         {/* Segmented Control */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 self-start">
+        <div className="grid grid-cols-3 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           {(
             [
               { id: 'all', label: 'All' },
@@ -82,7 +82,7 @@ export const ExploreView: React.FC = () => {
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                 tab === item.id
                   ? 'bg-[#0056D2] text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:text-[#0D1B3E]'
@@ -96,38 +96,36 @@ export const ExploreView: React.FC = () => {
 
       {/* Featured Game Hero */}
       {tab === 'all' && (
-        <div className="rounded-3xl overflow-hidden bg-gradient-to-r from-[#0B1F52] via-[#1D4ED8] to-[#3B82F6] text-white grid sm:grid-cols-12 items-stretch">
-          <div className="sm:col-span-7 p-6 flex flex-col justify-between space-y-4">
+        <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-[#0B1F52] via-[#1D4ED8] to-[#3B82F6] text-white flex flex-col">
+          <SafeAssetImage
+            src={RL_ASSETS.megamindBanner}
+            alt="RL MegaMind"
+            className="w-full h-36 object-cover"
+          />
+          <div className="p-5 flex flex-col justify-between space-y-3">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-sky-200">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-200">
                 Featured Game
               </span>
-              <h2 className="font-display text-2xl font-extrabold mt-1">RL MegaMind</h2>
-              <p className="text-xs sm:text-sm text-sky-100 mt-1">
+              <h2 className="font-display text-xl font-extrabold mt-0.5">RL MegaMind</h2>
+              <p className="text-xs text-sky-100 mt-1">
                 Beat your maths personal best ({state.bestScores.megamind} pts) in a 45-second sprint.
               </p>
             </div>
             <button
               onClick={() => setOverlay({ type: 'game', gameId: 'megamind' })}
-              className="self-start min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-[#0056D2] font-bold text-xs sm:text-sm inline-flex items-center gap-2 hover:bg-sky-50"
+              className="self-start min-h-[42px] px-4 py-2 rounded-xl bg-white text-[#0056D2] font-bold text-xs inline-flex items-center gap-2 hover:bg-sky-50"
             >
               <span>Play now</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-          </div>
-          <div className="sm:col-span-5">
-            <SafeAssetImage
-              src={RL_ASSETS.megamindBanner}
-              alt="RL MegaMind"
-              className="w-full h-44 sm:h-full object-cover"
-            />
           </div>
         </div>
       )}
 
       {/* GAMES SECTION */}
       {(tab === 'all' || tab === 'games') && (
-        <section className="space-y-4">
+        <section className="space-y-3.5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
               Learning games
@@ -141,7 +139,7 @@ export const ExploreView: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-3.5">
             <button
               onClick={() => setOverlay({ type: 'game', gameId: 'buzz-off' })}
               className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] text-left transition-colors flex flex-col"
@@ -236,7 +234,7 @@ export const ExploreView: React.FC = () => {
           <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
             Study tools
           </h2>
-          <div className="grid sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 gap-3">
             {[
               {
                 id: 'test-me' as const,
@@ -448,8 +446,8 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -747,8 +745,8 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
     totalMarks >= 200 ? 9 : totalMarks >= 172 ? 8 : totalMarks >= 145 ? 7 : totalMarks >= 115 ? 6 : totalMarks >= 88 ? 5 : 4;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}

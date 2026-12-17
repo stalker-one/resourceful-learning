@@ -57,21 +57,21 @@ export const HomeDashboard: React.FC = () => {
     : `${profile.yearGroup} · GCSE · Let's make progress today`;
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-5 pb-6">
       {/* Greeting + Search Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="flex flex-col gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
+          <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
             {greetingText}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             {subHeading}
           </p>
         </div>
 
         <button
           onClick={() => setOverlay({ type: 'search' })}
-          className="w-full lg:w-96 min-h-[46px] px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-left text-sm text-slate-500 dark:text-slate-400 hover:border-[#0056D2] transition-colors shadow-xs"
+          className="w-full min-h-[46px] px-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-3 text-left text-sm text-slate-500 dark:text-slate-400 hover:border-[#0056D2] transition-colors shadow-xs"
         >
           <Search className="w-4 h-4 text-slate-400 shrink-0" />
           <span className="truncate">
@@ -80,13 +80,12 @@ export const HomeDashboard: React.FC = () => {
         </button>
       </div>
 
-      {/* Main 2-Column Responsive Grid on Desktop / Stacked on Mobile */}
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Primary Left Column (7 cols on lg) */}
-        <div className="lg:col-span-7 space-y-6">
+      {/* Mobile Vertical App Feed */}
+      <div className="space-y-5">
+        <div className="space-y-5">
           {/* Stuck on something? / Ask Riley & Scan Homework Card (GCSE / KS3 / A-Level) */}
           {!isPrimary && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex items-center justify-between gap-4 shadow-xs">
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between gap-3.5 shadow-xs">
               <div className="space-y-3 flex-1">
                 <div>
                   <h2 className="font-display text-lg sm:text-xl font-bold text-[#0D1B3E] dark:text-white">
@@ -285,8 +284,8 @@ export const HomeDashboard: React.FC = () => {
           </section>
         </div>
 
-        {/* Right Rail Column (5 cols on lg) */}
-        <div className="lg:col-span-5 space-y-6">
+        {/* Secondary Feed Sections */}
+        <div className="space-y-5">
           {/* Quick Revision (Test Me in 5, Flashcards, Revision Roulette) */}
           <section>
             <div className="flex items-center justify-between mb-3">

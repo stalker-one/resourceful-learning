@@ -58,8 +58,8 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const completedCount = state.englishCompletedSections.length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-4xl mx-auto px-4 py-5 space-y-6 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <button
@@ -127,7 +127,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
               ))}
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 gap-3">
               {filteredTexts.map((txt) => (
                 <button
                   key={txt.slug}

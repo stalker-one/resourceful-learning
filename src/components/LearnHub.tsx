@@ -39,25 +39,25 @@ export const LearnHub: React.FC = () => {
   const cPct = Math.round(([cProg.video, cProg.slides, cProg.practise, cProg.quiz].filter(Boolean).length / 4) * 100);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-5 pb-6">
       {/* Header + Year Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
+          <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
             Learn
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Your subjects. Your pace. Your way.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative">
+          <div className="relative flex-1">
             <select
               value={state.profile.yearGroup}
               onChange={(e) => setYearAndKeyStage(e.target.value)}
               aria-label="Select Year Group"
-              className="appearance-none min-h-[42px] pl-4 pr-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-[#0D1B3E] dark:text-white cursor-pointer"
+              className="w-full appearance-none min-h-[42px] pl-3.5 pr-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white cursor-pointer"
             >
               {YEAR_OPTIONS.map((y) => (
                 <option key={y.label} value={y.label}>
@@ -69,10 +69,10 @@ export const LearnHub: React.FC = () => {
           </div>
           <button
             onClick={() => setOverlay({ type: 'search' })}
-            className="min-h-[42px] px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-2"
+            className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5 shrink-0"
           >
             <Search className="w-4 h-4" />
-            <span className="hidden sm:inline">Find topic</span>
+            <span>Find topic</span>
           </button>
         </div>
       </div>
@@ -132,7 +132,7 @@ export const LearnHub: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 gap-3">
           {visibleSubjects.map((subj) => {
             const subjectTopics = TOPICS.filter((t) => t.subjectId === subj.id);
             const completedCount = subjectTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
@@ -168,7 +168,7 @@ export const LearnHub: React.FC = () => {
       </section>
 
       {/* GCSE English Literature Dedicated Hub Card */}
-      <section className="rounded-3xl bg-gradient-to-r from-[#2D1B69] to-[#4C1D95] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="rounded-3xl bg-gradient-to-r from-[#2D1B69] to-[#4C1D95] text-white p-5 flex flex-col justify-between gap-4">
         <div className="flex items-center gap-4">
           <SafeAssetImage
             src={RL_ASSETS.macbethHero}
@@ -213,8 +213,8 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
   const firstTopic = subjectTopics[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -331,8 +331,8 @@ export const UnitTopicsModal: React.FC<{ unitId: string }> = ({ unitId }) => {
   const pct = unitTopics.length ? Math.round((completedCount / unitTopics.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'subject', subjectId: unit.subjectId })}
@@ -498,8 +498,8 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto">
-      <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5">
         {/* Top bar */}
         <div className="flex items-center justify-between">
           <button

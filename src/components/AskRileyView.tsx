@@ -167,33 +167,33 @@ export const AskRileyView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] lg:h-[calc(100vh-100px)] pb-2">
+    <div className="flex flex-col h-[calc(100dvh-134px)] pb-1">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2.5 min-w-0">
           <SafeAssetImage
             src={RL_ASSETS.rileyMascot}
             alt="Ask Riley"
-            className="w-11 h-11 rounded-2xl object-cover border border-slate-200 dark:border-slate-700"
+            className="w-10 h-10 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
           />
-          <div>
-            <h1 className="font-display font-extrabold text-base sm:text-lg text-[#0D1B3E] dark:text-white flex items-center gap-1.5">
+          <div className="min-w-0">
+            <h1 className="font-display font-extrabold text-base text-[#0D1B3E] dark:text-white flex items-center gap-1.5">
               <span>Ask Riley</span>
-              <Sparkles className="w-4 h-4 text-[#0056D2]" />
+              <Sparkles className="w-4 h-4 text-[#0056D2] shrink-0" />
             </h1>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {state.profile.yearGroup} · {PERSONALITY_OPTIONS.find((p) => p.id === state.profile.rileyPersonality)?.label}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setShowStyleModal(true)}
-            className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1.5"
+            className="min-h-[38px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-[#0056D2]" />
-            <span className="hidden sm:inline">Style</span>
+            <span>Style</span>
           </button>
           <button
             onClick={() => setOverlay({ type: 'scanner' })}
@@ -217,18 +217,18 @@ export const AskRileyView: React.FC = () => {
       {/* Chat Body */}
       <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
         {state.rileyMessages.length === 0 ? (
-          <div className="max-w-2xl mx-auto py-4 space-y-6">
-            <div className="flex flex-col sm:flex-row items-center gap-5 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="py-2 space-y-4">
+            <div className="flex flex-col items-center text-center gap-3 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <SafeAssetImage
                 src={RL_ASSETS.rileyMascot}
                 alt="Riley"
-                className="w-24 h-24 rounded-3xl object-cover shrink-0"
+                className="w-20 h-20 rounded-3xl object-cover shrink-0"
               />
-              <div className="text-center sm:text-left">
-                <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
+              <div>
+                <h2 className="font-display text-xl font-extrabold text-[#0D1B3E] dark:text-white">
                   {ageMeta.greeting}
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                   Homework, tricky topics or a little revision — I’ll guide you step by step so it clicks.
                 </p>
               </div>
