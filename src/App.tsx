@@ -106,31 +106,33 @@ const MainAppShell: React.FC = () => {
   const pendingTaskCount = state.plannerTasks.filter((t) => !t.completed).length;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full max-w-[430px] min-w-0 min-h-screen bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-hidden sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F6F9FE] sm:bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-hidden sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
         {/* Compact Sticky Mobile App Header matching PDF pages 10-15 */}
-        <header className="sticky top-0 z-30 h-14 px-3.5 sm:px-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
-          <BrandHeaderLockup iconTheme={state.profile.appIconTheme} />
+        <header className="sticky top-0 z-30 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+          <div className="h-14 px-3.5 sm:px-4 flex items-center justify-between gap-2">
+            <BrandHeaderLockup iconTheme={state.profile.appIconTheme} />
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <PWAInstallHeaderAction />
-            <button
-              onClick={() => setOverlay({ type: 'search' })}
-              aria-label="Universal Search"
-              className="min-w-[38px] min-h-[38px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 transition-colors"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setOverlay({ type: 'planner' })}
-              aria-label="Notifications and Planner"
-              className="relative min-w-[38px] min-h-[38px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[#0D1B3E] dark:text-slate-200 hover:bg-slate-200/70 transition-colors"
-            >
-              <Bell className="w-4 h-4" />
-              {pendingTaskCount > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" />
-              )}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <PWAInstallHeaderAction />
+              <button
+                onClick={() => setOverlay({ type: 'search' })}
+                aria-label="Universal Search"
+                className="min-w-[38px] min-h-[38px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 transition-colors"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setOverlay({ type: 'planner' })}
+                aria-label="Notifications and Planner"
+                className="relative min-w-[38px] min-h-[38px] rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[#0D1B3E] dark:text-slate-200 hover:bg-slate-200/70 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+                {pendingTaskCount > 0 && (
+                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" />
+                )}
+              </button>
+            </div>
           </div>
         </header>
 
@@ -146,7 +148,7 @@ const MainAppShell: React.FC = () => {
         {/* Fixed Bottom 5-Tab Navigation Bar matching PDF */}
         <nav
           aria-label="Bottom navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40 h-16 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-40 h-16 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
         >
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;

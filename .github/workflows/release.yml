@@ -9,6 +9,10 @@ on:
       - 'v*'
   workflow_dispatch:
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -24,7 +28,7 @@ jobs:
 
       - name: Install dependencies, lint, and build PWA
         run: |
-          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run lint
           npm run build
           tar -czf ResourcefulLearning-Web-PWA.tar.gz dist server.js package.json
@@ -48,14 +52,16 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Build web assets
+      - name: Build web assets for Android
+        env:
+          VITE_API_BASE_URL: https://ais-pre-oe5ek3fvdp2jmoreocfwrz-252091851421.asia-southeast1.run.app
         run: |
-          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
 
       - name: Generate Capacitor Android project & build APK
         run: |
-          npm install --legacy-peer-deps @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
           npx cap add android
           npx cap sync android
           cd android
@@ -98,8 +104,8 @@ jobs:
             artifacts/web-pwa-bundle/ResourcefulLearning-Web-PWA.tar.gz
 
   build-ios:
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -107,14 +113,16 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Build web assets
+      - name: Build web assets for iOS
+        env:
+          VITE_API_BASE_URL: https://ais-pre-oe5ek3fvdp2jmoreocfwrz-252091851421.asia-southeast1.run.app
         run: |
-          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
 
       - name: Generate Capacitor iOS project & build IPA
         run: |
-          npm install --legacy-peer-deps @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3
+          npm install --legacy-peer-deps --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3
           npx cap add ios
           npx cap sync ios
           if [ -f "ios/App/Podfile" ] && [ ! -d "ios/App/App.xcworkspace" ]; then

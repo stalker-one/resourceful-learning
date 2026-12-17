@@ -361,7 +361,7 @@ export const MyPlannerModal: React.FC = () => {
   const todayDone = todayTasks.filter((t) => t.completed).length;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-20">
         <div className="flex items-center justify-between">
           <button
@@ -569,7 +569,7 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
   const xpIntoLevel = state.xp % 200;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
@@ -725,7 +725,7 @@ export const SettingsModal: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button

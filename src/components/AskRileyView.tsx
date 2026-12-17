@@ -18,6 +18,7 @@ import {
 import { TOPICS } from '../data/curriculum';
 import { useRLStore } from '../context/RLStoreContext';
 import type { RileyMessage, RileyPersonalityId } from '../types/rl';
+import { apiUrl } from '../utils/api';
 import { RL_ASSETS, SafeAssetImage } from './RLArtwork';
 
 const PERSONALITY_OPTIONS: Array<{ id: RileyPersonalityId; label: string; desc: string }> = [
@@ -105,7 +106,7 @@ export const AskRileyView: React.FC = () => {
     setSending(true);
 
     try {
-      const res = await fetch('/api/riley/chat', {
+      const res = await fetch(apiUrl('/api/riley/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -154,7 +155,7 @@ export const AskRileyView: React.FC = () => {
   }, [state.rileyMessages.length, sending]);
 
   const submitReport = async () => {
-    await fetch('/api/riley/report', {
+    await fetch(apiUrl('/api/riley/report'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: reportTarget, reason: reportReason }),

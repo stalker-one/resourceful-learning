@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { SUBJECTS, YEAR_OPTIONS } from '../data/curriculum';
 import { useRLStore } from '../context/RLStoreContext';
+import { apiUrl } from '../utils/api';
 import { BrandHeaderLockup, RL_ASSETS, SafeAssetImage } from './RLArtwork';
 
 const GOAL_OPTIONS = [
@@ -68,7 +69,7 @@ export const OnboardingFlow: React.FC = () => {
     setLoginError('');
     setLoggingIn(true);
     try {
-      const res = await fetch('/api/rl-proxy/login', {
+      const res = await fetch(apiUrl('/api/rl-proxy/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -96,7 +97,7 @@ export const OnboardingFlow: React.FC = () => {
       <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
         <div
           onClick={() => setPhase('welcome')}
-          className="w-full max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
+          className="w-full sm:max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
         >
           {/* Soft Bottom Wave matching PDF p.4 */}
           <svg
@@ -145,7 +146,7 @@ export const OnboardingFlow: React.FC = () => {
   if (state.phase === 'welcome') {
     return (
       <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-        <div className="w-full max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-hidden">
+        <div className="w-full sm:max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-hidden">
           <div className="px-4 sm:px-5 pt-5 pb-4 flex-1 flex flex-col justify-between space-y-5">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -350,7 +351,7 @@ export const OnboardingFlow: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-hidden">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-hidden">
         <div className="min-w-0">
           {/* Top bar matching PDF p.6-8 */}
           <div className="flex items-center justify-between gap-2">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useRLStore } from '../context/RLStoreContext';
 import type { RileyMessage } from '../types/rl';
+import { apiUrl } from '../utils/api';
 
 // Renders a crisp sample homework card into a PNG data URL so users can test scanning even without a physical camera
 function createSampleQuestionImage(): string {
@@ -108,7 +109,7 @@ export const HomeworkScannerModal: React.FC = () => {
       const mimeMatch = imageData.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
       const mimeType = mimeMatch?.[1] || 'image/jpeg';
 
-      const res = await fetch('/api/riley/scan', {
+      const res = await fetch(apiUrl('/api/riley/scan'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -172,7 +173,7 @@ export const HomeworkScannerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-slate-950/95 text-white overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-slate-950/95 text-white overflow-y-auto overflow-x-hidden sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5">
         <div className="flex items-center justify-between">
           <button
