@@ -23,7 +23,7 @@ jobs:
 
       - name: Install dependencies and build PWA
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
           tar -czf ResourcefulLearning-Web-PWA.tar.gz dist server.js package.json
 
@@ -48,12 +48,12 @@ jobs:
 
       - name: Build web assets
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Generate Capacitor Android project & build APK
         run: |
-          npm install @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
+          npm install --legacy-peer-deps @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
           npx cap add android
           npx cap sync android
           cd android
@@ -77,12 +77,12 @@ jobs:
 
       - name: Build web assets
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Generate Capacitor iOS project & build IPA
         run: |
-          npm install @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3
+          npm install --legacy-peer-deps @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3
           npx cap add ios
           npx cap sync ios
           if [ -f "ios/App/Podfile" ] && [ ! -d "ios/App/App.xcworkspace" ]; then
