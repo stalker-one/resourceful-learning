@@ -3,6 +3,7 @@ name: Release Android, iOS & PWA App
 on:
   push:
     branches:
+      - main
       - release
     tags:
       - 'v*'
