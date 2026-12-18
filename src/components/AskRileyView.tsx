@@ -168,7 +168,7 @@ export const AskRileyView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-134px)] min-h-[420px] w-full min-w-0 pb-1">
+    <div className="flex flex-col h-[calc(100dvh-152px-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[380px] w-full min-w-0 pb-1">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">

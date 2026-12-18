@@ -56,7 +56,7 @@ jobs:
 
       - name: Install dependencies & build web assets for Android
         env:
-          VITE_API_BASE_URL: https://ais-pre-oe5ek3fvdp2jmoreocfwrz-252091851421.asia-southeast1.run.app
+          VITE_API_BASE_URL: ${{ vars.RL_CHAT_API_URL || '' }}
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
@@ -64,18 +64,133 @@ jobs:
       - name: Install Capacitor Android
         run: npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
 
-      - name: Add & sync Capacitor Android project
+      - name: Add, configure insets & icons, and sync Capacitor Android
         run: |
           rm -rf android
           npx cap add android
+          python3 - <<'PY'
+          import os, re, shutil, textwrap
+          from pathlib import Path
+
+          # 1. Monotonic versionCode & versionName to allow smooth APK updates
+          run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+          ver_code = 100 + run_num
+          ver_name = f"1.0.{run_num}"
+          gradle_path = Path("android/app/build.gradle")
+          gradle = gradle_path.read_text()
+          gradle = re.sub(r"versionCode\s+\d+", f"versionCode {ver_code}", gradle)
+          gradle = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver_name}"', gradle)
+          gradle_path.write_text(gradle)
+
+          # 2. Patch MainActivity.java so Android system status & gesture bars never overlap WebView
+          main_act = Path("android/app/src/main/java/uk/co/resourcefullearning/app/MainActivity.java")
+          if main_act.exists():
+              java_code = textwrap.dedent("""\
+                  package uk.co.resourcefullearning.app;
+
+                  import android.graphics.Color;
+                  import android.os.Bundle;
+                  import android.view.View;
+                  import androidx.core.graphics.Insets;
+                  import androidx.core.view.ViewCompat;
+                  import androidx.core.view.WindowCompat;
+                  import androidx.core.view.WindowInsetsCompat;
+                  import androidx.core.view.WindowInsetsControllerCompat;
+                  import com.getcapacitor.BridgeActivity;
+
+                  public class MainActivity extends BridgeActivity {
+                    @Override
+                    protected void onCreate(Bundle savedInstanceState) {
+                      super.onCreate(savedInstanceState);
+                      WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+                      getWindow().setStatusBarColor(Color.WHITE);
+                      getWindow().setNavigationBarColor(Color.WHITE);
+                      WindowInsetsControllerCompat controller =
+                          WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                      if (controller != null) {
+                        controller.setAppearanceLightStatusBars(true);
+                        controller.setAppearanceLightNavigationBars(true);
+                      }
+                      View root = findViewById(android.R.id.content);
+                      if (root != null) {
+                        ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
+                          Insets insets = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                          v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                        });
+                      }
+                    }
+                  }
+              """)
+              main_act.write_text(java_code)
+
+          # 3. Copy official RL launcher icon into Android mipmaps
+          src_icon = Path("src/assets/images/rl_app_icon.png")
+          if not src_icon.exists():
+              src_icon = Path("public/pwa-512x512.png")
+          if src_icon.exists():
+              for d in Path("android/app/src/main/res").glob("mipmap-*"):
+                  for name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                      target = d / name
+                      if target.exists():
+                          shutil.copy2(src_icon, target)
+          PY
           npx cap sync android
 
-      - name: Build Android APK
+      - name: Restore or create persistent Android release keystore
+        id: keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/rl-release.keystore
+          key: rl-android-release-keystore-v1
+
+      - name: Prepare signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > ~/.android/rl-release.keystore
+          elif [ ! -f ~/.android/rl-release.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/rl-release.keystore \
+              -alias resourcefullearning \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "${{ secrets.ANDROID_KEYSTORE_PASS || 'ResourcefulRL2026!' }}" \
+              -keypass "${{ secrets.ANDROID_KEY_PASS || 'ResourcefulRL2026!' }}" \
+              -dname "CN=Resourceful Learning, OU=Mobile, O=Resourceful Learning Ltd, L=London, S=London, C=GB"
+          fi
+
+      - name: Build, zipalign & sign Android Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace || ./gradlew assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../ResourcefulLearning-Android.apk
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cd ..
+
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "Found APK: $UNSIGNED_APK"
+
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$BUILD_TOOLS_DIR" ]; then
+            BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          fi
+
+          "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks ~/.android/rl-release.keystore \
+            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS || 'resourcefullearning' }}" \
+            --ks-pass "pass:${{ secrets.ANDROID_KEYSTORE_PASS || 'ResourcefulRL2026!' }}" \
+            --key-pass "pass:${{ secrets.ANDROID_KEY_PASS || 'ResourcefulRL2026!' }}" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out ResourcefulLearning-Android.apk \
+            app-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose ResourcefulLearning-Android.apk
 
       - uses: actions/upload-artifact@v7
         with:
@@ -123,7 +238,7 @@ jobs:
 
       - name: Install dependencies & build web assets for iOS
         env:
-          VITE_API_BASE_URL: https://ais-pre-oe5ek3fvdp2jmoreocfwrz-252091851421.asia-southeast1.run.app
+          VITE_API_BASE_URL: ${{ vars.RL_CHAT_API_URL || '' }}
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build

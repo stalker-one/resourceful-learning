@@ -14,6 +14,8 @@ import {
   Laugh,
   Lightbulb,
   Lock,
+  LogIn,
+  LogOut,
   Moon,
   Plus,
   RefreshCw,
@@ -31,7 +33,166 @@ import { TOPICS, YEAR_OPTIONS } from '../data/curriculum';
 import { TROPHY_CATALOGUE } from '../data/rewardsAndGames';
 import { useRLStore } from '../context/RLStoreContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { APP_ICON_THEMES, RL_ASSETS, SafeAssetImage, SubjectArtworkBadge } from './RLArtwork';
+import {
+  APP_ICON_THEMES,
+  BrandHeaderLockup,
+  RL_ASSETS,
+  SafeAssetImage,
+  SubjectArtworkBadge,
+} from './RLArtwork';
+
+const AccountAuthDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { state, loginAccount, registerAccount } = useRLStore();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState(state.profile.name || '');
+  const [email, setEmail] = useState(state.profile.email || '');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res =
+        mode === 'login'
+          ? await loginAccount(email, password)
+          : await registerAccount({
+              name: name || email.split('@')[0],
+              email,
+              password,
+              yearGroup: state.profile.yearGroup,
+              keyStage: state.profile.keyStage,
+            });
+      if (!res.ok) {
+        setError(res.error || 'Unable to sign in.');
+      } else {
+        onClose();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 pt-safe pb-safe">
+      <div className="w-full max-w-md max-h-[88dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+        <div className="flex items-center justify-between mb-4">
+          <BrandHeaderLockup />
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white px-2 py-1"
+          >
+            Close
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-4">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setError('');
+            }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+              mode === 'login'
+                ? 'bg-white dark:bg-slate-900 text-[#0056D2] dark:text-sky-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('register');
+              setError('');
+            }}
+            className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+              mode === 'register'
+                ? 'bg-white dark:bg-slate-900 text-[#0056D2] dark:text-sky-400 shadow-xs'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
+
+        <h3 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">
+          {mode === 'login' ? 'Sign in to Resourceful Learning' : 'Create your RL account'}
+        </h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Connected live with learning.resourcefullearning.co.uk
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          {mode === 'register' && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your name"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#0D1B3E] dark:text-white"
+              />
+            </div>
+          )}
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#0D1B3E] dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#0D1B3E] dark:text-white"
+            />
+          </div>
+          {error && (
+            <p className="text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-2.5 rounded-lg">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full min-h-[46px] rounded-xl bg-[#0056D2] hover:bg-[#0046AD] text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <Lock className="w-4 h-4" />
+            <span>
+              {submitting
+                ? 'Connecting...'
+                : mode === 'login'
+                ? 'Sign in & Sync'
+                : 'Create Account & Sync'}
+            </span>
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
 
 function getTodayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -53,9 +214,14 @@ export const ProfileHubView: React.FC = () => {
     claimDailyStreakOrReward,
     setPhase,
     toggleDarkMode,
+    logoutAccount,
   } = useRLStore();
 
   const [brainAnswerShown, setBrainAnswerShown] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const profileLabel = state.profile.name.trim() || state.syncConnectedEmail || 'RL Learner';
 
   const completedTopicsCount = Object.values(state.topicProgress).filter((p) => p.quiz).length;
   const unlockedTrophies = TROPHY_CATALOGUE.filter((tr) =>
@@ -95,22 +261,28 @@ export const ProfileHubView: React.FC = () => {
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <SafeAssetImage
             src={RL_ASSETS.rileyAvatar}
-            alt={state.profile.name}
+            alt={profileLabel}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#0056D2]/20 shrink-0"
           />
           <div className="min-w-0 flex-1">
             <div className="font-display text-lg sm:text-xl font-extrabold text-[#0D1B3E] dark:text-white truncate">
-              {state.profile.name}
+              {profileLabel}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {state.profile.yearGroup} · {state.profile.keyStage.toUpperCase()}
               {state.profile.isPremium && ' · RL Premium'}
             </div>
-            {state.syncConnectedEmail && (
-              <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">
-                Synced with {state.syncConnectedEmail}
-              </div>
-            )}
+            <div
+              className={`text-xs mt-0.5 truncate ${
+                state.syncConnectedEmail
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {state.syncConnectedEmail
+                ? `Synced with ${state.syncConnectedEmail}`
+                : 'Guest mode · Sign in to sync live progress'}
+            </div>
           </div>
         </div>
         <button
@@ -262,15 +434,15 @@ export const ProfileHubView: React.FC = () => {
         <h2 className="font-display text-base font-bold text-[#0D1B3E] dark:text-white">Account</h2>
         <div className="grid grid-cols-2 gap-2.5">
           <button
-            onClick={() => setOverlay({ type: 'settings' })}
+            onClick={() => (state.syncConnectedEmail ? setOverlay({ type: 'settings' }) : setShowAuthModal(true))}
             className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-left"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <span className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-[#0056D2] dark:text-sky-400 flex items-center justify-center shrink-0">
-                <User className="w-4 h-4" />
+                {state.syncConnectedEmail ? <User className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
               </span>
               <span className="font-semibold text-xs sm:text-sm text-[#0D1B3E] dark:text-white truncate">
-                My Account
+                {state.syncConnectedEmail ? 'My Account' : 'Sign in'}
               </span>
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -290,6 +462,29 @@ export const ProfileHubView: React.FC = () => {
             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           </button>
         </div>
+
+        {state.syncConnectedEmail ? (
+          <button
+            disabled={loggingOut}
+            onClick={async () => {
+              setLoggingOut(true);
+              await logoutAccount();
+              setLoggingOut(false);
+            }}
+            className="w-full min-h-[46px] px-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>{loggingOut ? 'Signing out...' : 'Log out'}</span>
+          </button>
+        ) : (
+          <button
+            onClick={() => setShowAuthModal(true)}
+            className="w-full min-h-[46px] px-4 rounded-2xl bg-[#0056D2] hover:bg-[#0046AD] text-white font-semibold text-sm flex items-center justify-center gap-2"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Sign in or Create RL Account</span>
+          </button>
+        )}
       </section>
 
       {/* Interactive Home Screen Widgets Preview (PDF p.39) */}
@@ -347,6 +542,8 @@ export const ProfileHubView: React.FC = () => {
         </span>
         <ArrowRight className="w-4 h-4 text-slate-400" />
       </button>
+
+      {showAuthModal && <AccountAuthDialog onClose={() => setShowAuthModal(false)} />}
     </div>
   );
 };
@@ -461,8 +658,8 @@ export const MyPlannerModal: React.FC = () => {
     .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-28">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-28">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -874,8 +1071,8 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
   ];
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -1182,12 +1379,15 @@ export const SettingsModal: React.FC = () => {
     setAppIconTheme,
     toggleDarkMode,
     syncAccountFromServer,
+    logoutAccount,
     resetAccount,
   } = useRLStore();
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [restoreMsg, setRestoreMsg] = useState('');
   const [syncingNow, setSyncingNow] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const handleSyncNow = async () => {
@@ -1202,8 +1402,8 @@ export const SettingsModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -1315,21 +1515,47 @@ export const SettingsModal: React.FC = () => {
             <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
               {state.syncConnectedEmail
                 ? `Signed in: ${state.syncConnectedEmail}`
-                : 'Device session (sign in during setup to sync)'}
+                : 'Not signed in (sign in to sync across devices)'}
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
+                state.syncConnectedEmail ? 'text-emerald-600' : 'text-slate-500'
+              }`}
+            >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{state.authToken ? 'Connected' : 'Ready'}</span>
+              <span>{state.syncConnectedEmail ? 'Connected' : 'Guest'}</span>
             </span>
           </div>
           <div className="flex flex-wrap gap-2.5 pt-1">
-            {state.authToken && (
+            {state.syncConnectedEmail ? (
+              <>
+                <button
+                  disabled={syncingNow}
+                  onClick={handleSyncNow}
+                  className="px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold disabled:opacity-50"
+                >
+                  {syncingNow ? 'Syncing...' : 'Sync Now'}
+                </button>
+                <button
+                  disabled={loggingOut}
+                  onClick={async () => {
+                    setLoggingOut(true);
+                    await logoutAccount();
+                    setLoggingOut(false);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{loggingOut ? 'Signing out...' : 'Log out'}</span>
+                </button>
+              </>
+            ) : (
               <button
-                disabled={syncingNow}
-                onClick={handleSyncNow}
-                className="px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold disabled:opacity-50"
+                onClick={() => setShowAuthModal(true)}
+                className="px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
-                {syncingNow ? 'Syncing...' : 'Sync Now'}
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign in / Create Account</span>
               </button>
             )}
             <a
@@ -1372,6 +1598,8 @@ export const SettingsModal: React.FC = () => {
           </div>
         )}
       </div>
+
+      {showAuthModal && <AccountAuthDialog onClose={() => setShowAuthModal(false)} />}
     </div>
   );
 };

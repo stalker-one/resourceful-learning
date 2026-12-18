@@ -93,7 +93,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
       <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-2">
@@ -255,7 +255,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
             </button>
 
             {videoFull && (
-              <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-black flex flex-col justify-between p-5 text-white">
+              <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-black flex flex-col justify-between p-5 pt-safe pb-safe text-white">
                 <div className="flex items-center justify-between">
                   <span className="font-display font-bold">{topic.title}</span>
                   <button onClick={() => setVideoFull(false)} className="p-2 bg-white/10 rounded-xl">
@@ -422,7 +422,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
 
             {/* Full-Screen Landscape Slide Viewer */}
             {slidesFull && (
-              <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-white dark:bg-slate-950 flex flex-col justify-between p-5">
+              <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-white dark:bg-slate-950 flex flex-col justify-between p-5 pt-safe pb-safe">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-[#0D1B3E] dark:text-white">
                     {topic.title} · {slideIdx + 1} of {topic.slides.length}
@@ -827,8 +827,8 @@ export const Daily5Modal: React.FC = () => {
       : picked === q.answer;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-4 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-4 pb-12">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'none' })}

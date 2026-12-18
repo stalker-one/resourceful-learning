@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { AppIconTheme, SubjectItem } from '../types/rl';
-import { apiUrl } from '../utils/api';
+import { rlAssetUrl } from '../utils/api';
 
 export const RL_ASSETS = {
   appIcon: '/src/assets/images/rl_app_icon.png',
@@ -123,11 +123,7 @@ export const SubjectArtworkBadge: React.FC<{
   iconClassName = 'w-5 h-5',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const resolvedSrc = imageUrl
-    ? imageUrl.startsWith('/api/')
-      ? apiUrl(imageUrl)
-      : imageUrl
-    : '';
+  const resolvedSrc = rlAssetUrl(imageUrl);
 
   if (resolvedSrc && !imgFailed) {
     return (

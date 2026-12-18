@@ -4,6 +4,15 @@
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
-    "iosScheme": "https"
+    "iosScheme": "https",
+    "allowNavigation": [
+      "learning.resourcefullearning.co.uk",
+      "*.resourcefullearning.co.uk"
+    ]
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
   }
 }

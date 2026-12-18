@@ -15,7 +15,7 @@ import type {
   SubjectItem,
   TopicProgress,
 } from '../types/rl';
-import { apiUrl } from '../utils/api';
+import { isNativeMobileRuntime, RL_LIVE_ORIGIN, rlLiveUrl } from '../utils/api';
 
 export type AppEntryPhase = 'splash' | 'welcome' | 'onboarding' | 'app';
 
@@ -65,6 +65,7 @@ interface PersistedState {
   };
   syncConnectedEmail: string | null;
   authToken: string | null;
+  sessionCookie: string | null;
   lastSyncedAt: string;
 }
 
@@ -77,7 +78,7 @@ function todayIso(): string {
 
 const INITIAL_CURRICULUM: LiveCurriculumState = {
   loaded: false,
-  source: 'https://learning.resourcefullearning.co.uk',
+  source: RL_LIVE_ORIGIN,
   subjects: [],
   keyStages: [],
   features: {},
@@ -86,7 +87,7 @@ const INITIAL_CURRICULUM: LiveCurriculumState = {
 const DEFAULT_STATE: PersistedState = {
   phase: 'splash',
   profile: {
-    name: 'Student',
+    name: '',
     email: '',
     avatarId: 'riley-blue',
     yearGroup: 'Year 11',
@@ -129,6 +130,7 @@ const DEFAULT_STATE: PersistedState = {
   },
   syncConnectedEmail: null,
   authToken: null,
+  sessionCookie: null,
   lastSyncedAt: '',
 };
 
@@ -173,8 +175,22 @@ interface RLStoreContextValue {
   toggleDarkMode: () => void;
   updateBestScore: (game: 'megamind' | 'buzzOff' | 'wordShiftMoves', score: number) => void;
   setSyncConnectedEmail: (email: string | null) => void;
-  setAuthSession: (payload: { email: string; token?: string | null; user?: Record<string, unknown> }) => void;
+  setAuthSession: (payload: {
+    email: string;
+    token?: string | null;
+    sessionCookie?: string | null;
+    user?: Record<string, unknown>;
+  }) => void;
+  loginAccount: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  registerAccount: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    yearGroup: string;
+    keyStage: KeyStageId;
+  }) => Promise<{ ok: boolean; error?: string }>;
   syncAccountFromServer: () => Promise<boolean>;
+  logoutAccount: () => Promise<void>;
   resetAccount: () => void;
 }
 
@@ -206,13 +222,17 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const today = todayIso();
         const sameDay5 = parsed.daily5Date === today;
         const claimedToday = parsed.lastStreakDate === today;
+        const mergedProfile = { ...DEFAULT_STATE.profile, ...parsed.profile };
+        if (mergedProfile.name === 'Student' && !parsed.syncConnectedEmail) {
+          mergedProfile.name = '';
+        }
         return {
           ...DEFAULT_STATE,
           ...parsed,
           daily5Date: today,
           daily5CompletedIds: sameDay5 ? parsed.daily5CompletedIds ?? [] : [],
           streakClaimedToday: claimedToday,
-          profile: { ...DEFAULT_STATE.profile, ...parsed.profile },
+          profile: mergedProfile,
         };
       }
     } catch {
@@ -239,28 +259,76 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Hydrate real subjects, units, key stages, and features from learning.resourcefullearning.co.uk
   useEffect(() => {
     let cancelled = false;
-    fetch(apiUrl('/api/rl-proxy/curriculum'))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data || cancelled || !Array.isArray(data.subjects)) return;
-        const next: LiveCurriculumState = {
-          loaded: true,
-          source: data.source || 'https://learning.resourcefullearning.co.uk',
-          fetchedAt: data.fetchedAt || new Date().toISOString(),
-          subjects: data.subjects,
-          keyStages: data.keyStages || [],
-          features: data.features || {},
-        };
-        setLiveCurriculum(next);
-        try {
-          localStorage.setItem(CURRICULUM_CACHE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore quota error
+
+    const loadCurriculum = async () => {
+      try {
+        let next: LiveCurriculumState | null = null;
+        if (isNativeMobileRuntime()) {
+          const [subjRes, ksRes, featRes] = await Promise.all([
+            fetch(rlLiveUrl('/api/skillquest/subjects')).catch(() => null),
+            fetch(rlLiveUrl('/api/key-stages')).catch(() => null),
+            fetch(rlLiveUrl('/api/features')).catch(() => null),
+          ]);
+          const subjJson =
+            subjRes && subjRes.ok
+              ? ((await subjRes.json().catch(() => ({}))) as { subjects?: Array<Record<string, unknown>> })
+              : { subjects: [] };
+          const ksJson = ksRes && ksRes.ok ? await ksRes.json().catch(() => []) : [];
+          const featJson =
+            featRes && featRes.ok
+              ? ((await featRes.json().catch(() => ({}))) as { features?: Record<string, unknown> })
+              : { features: {} };
+          if (Array.isArray(subjJson.subjects) && subjJson.subjects.length > 0) {
+            next = {
+              loaded: true,
+              source: RL_LIVE_ORIGIN,
+              fetchedAt: new Date().toISOString(),
+              subjects: subjJson.subjects.map((s) => {
+                const rawImage = typeof s.imageUrl === 'string' ? s.imageUrl : '';
+                const fullImageUrl = rawImage
+                  ? `${RL_LIVE_ORIGIN}${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`
+                  : '';
+                return {
+                  ...(s as unknown as LiveCurriculumState['subjects'][number]),
+                  fullImageUrl,
+                  proxiedImageUrl: fullImageUrl,
+                };
+              }),
+              keyStages: Array.isArray(ksJson) ? ksJson : [],
+              features: (featJson.features ?? {}) as LiveCurriculumState['features'],
+            };
+          }
+        } else {
+          const res = await fetch(rlLiveUrl('/api/skillquest/subjects', '/api/rl-proxy/curriculum'));
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data?.subjects)) {
+              next = {
+                loaded: true,
+                source: data.source || RL_LIVE_ORIGIN,
+                fetchedAt: data.fetchedAt || new Date().toISOString(),
+                subjects: data.subjects,
+                keyStages: data.keyStages || [],
+                features: data.features || {},
+              };
+            }
+          }
         }
-      })
-      .catch(() => {
+
+        if (next && !cancelled) {
+          setLiveCurriculum(next);
+          try {
+            localStorage.setItem(CURRICULUM_CACHE_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore quota error
+          }
+        }
+      } catch {
         // Keep cached curriculum when offline
-      });
+      }
+    };
+
+    void loadCurriculum();
     return () => {
       cancelled = true;
     };
@@ -290,7 +358,9 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const liveMatch =
         liveMap.get(subj.id.toLowerCase()) ||
         (subj.id === 'maths' ? liveMap.get('math') : undefined);
-      const imgUrl = liveMatch?.proxiedImageUrl || liveMatch?.fullImageUrl;
+      const imgUrl = isNativeMobileRuntime()
+        ? liveMatch?.fullImageUrl || liveMatch?.imageUrl || liveMatch?.proxiedImageUrl
+        : liveMatch?.proxiedImageUrl || liveMatch?.fullImageUrl;
       return {
         ...subj,
         ...(imgUrl ? { imageUrl: imgUrl } : {}),
@@ -545,10 +615,12 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const setAuthSession = ({
     email,
     token,
+    sessionCookie,
     user,
   }: {
     email: string;
     token?: string | null;
+    sessionCookie?: string | null;
     user?: Record<string, unknown>;
   }) => {
     setState((s) => {
@@ -572,7 +644,8 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return {
         ...s,
         syncConnectedEmail: email,
-        authToken: token ?? s.authToken,
+        authToken: token !== undefined ? token : s.authToken,
+        sessionCookie: sessionCookie !== undefined ? sessionCookie : s.sessionCookie,
         xp: Math.max(s.xp, serverXp),
         streakCount: Math.max(s.streakCount, serverStreak),
         profile: {
@@ -588,12 +661,163 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   };
 
-  const syncAccountFromServer = async (): Promise<boolean> => {
-    if (!state.authToken) return false;
+  const loginAccount = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch(apiUrl('/api/rl-proxy/me'), {
-        headers: { Authorization: `Bearer ${state.authToken}` },
+      const res = await fetch(rlLiveUrl('/api/auth/login', '/api/rl-proxy/login'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
       });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: (data.error as string) || (data.message as string) || 'Invalid email or password.',
+        };
+      }
+
+      let userObj = ((data.user || data.student || data) as Record<string, unknown>) || {};
+      const token =
+        (typeof data.token === 'string' && data.token) ||
+        (typeof data.accessToken === 'string' && data.accessToken) ||
+        null;
+      const sessionCookie =
+        (typeof data.sessionCookie === 'string' && data.sessionCookie) ||
+        res.headers.get('X-RL-Session') ||
+        null;
+      const summary = data.summary as { totalXp?: number; streak?: number } | undefined;
+
+      // On native Android/iOS, CapacitorHttp holds session cookies automatically; hydrate /api/auth/me + summary
+      if (isNativeMobileRuntime()) {
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const [meRes, sumRes] = await Promise.all([
+          fetch(rlLiveUrl('/api/auth/me'), { credentials: 'include', headers }).catch(() => null),
+          fetch(rlLiveUrl('/api/skillquest/summary'), { credentials: 'include', headers }).catch(() => null),
+        ]);
+        if (meRes && meRes.ok) {
+          const meJson = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
+          if (meJson) userObj = ((meJson.user as Record<string, unknown>) || meJson);
+        }
+        if (sumRes && sumRes.ok) {
+          const sumJson = (await sumRes.json().catch(() => null)) as { totalXp?: number; streak?: number } | null;
+          if (typeof sumJson?.totalXp === 'number') userObj = { ...userObj, xp: sumJson.totalXp };
+          if (typeof sumJson?.streak === 'number') userObj = { ...userObj, streak: sumJson.streak };
+        }
+      }
+
+      if (typeof summary?.totalXp === 'number') userObj = { ...userObj, xp: summary.totalXp };
+      if (typeof summary?.streak === 'number') userObj = { ...userObj, streak: summary.streak };
+
+      setAuthSession({
+        email: (typeof userObj.email === 'string' && userObj.email) || email.trim(),
+        token,
+        sessionCookie,
+        user: userObj,
+      });
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'Unable to reach learning.resourcefullearning.co.uk. Please check your connection and try again.',
+      };
+    }
+  };
+
+  const registerAccount = async ({
+    name,
+    email,
+    password,
+    yearGroup,
+    keyStage,
+  }: {
+    name: string;
+    email: string;
+    password: string;
+    yearGroup: string;
+    keyStage: KeyStageId;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(rlLiveUrl('/api/auth/register', '/api/rl-proxy/register'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          yearGroup,
+          keyStage,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: (data.error as string) || (data.message as string) || 'Unable to create account right now.',
+        };
+      }
+      const userObj = ((data.user || data.student || data) as Record<string, unknown>) || {};
+      const token =
+        (typeof data.token === 'string' && data.token) ||
+        (typeof data.accessToken === 'string' && data.accessToken) ||
+        null;
+      const sessionCookie =
+        (typeof data.sessionCookie === 'string' && data.sessionCookie) ||
+        res.headers.get('X-RL-Session') ||
+        null;
+
+      setAuthSession({
+        email: email.trim(),
+        token,
+        sessionCookie,
+        user: { name: name.trim(), yearGroup, keyStage, ...userObj },
+      });
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error: 'Unable to connect to Resourceful Learning right now. Please try again.',
+      };
+    }
+  };
+
+  const syncAccountFromServer = async (): Promise<boolean> => {
+    if (!state.authToken && !state.sessionCookie && !isNativeMobileRuntime()) return false;
+    try {
+      const headers: Record<string, string> = {};
+      if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
+      if (state.sessionCookie && !isNativeMobileRuntime()) {
+        headers['X-RL-Cookie'] = state.sessionCookie;
+      }
+
+      if (isNativeMobileRuntime()) {
+        const [meRes, sumRes] = await Promise.all([
+          fetch(rlLiveUrl('/api/auth/me'), { credentials: 'include', headers }),
+          fetch(rlLiveUrl('/api/skillquest/summary'), { credentials: 'include', headers }).catch(() => null),
+        ]);
+        if (!meRes.ok) return false;
+        const rawMe = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
+        const user = rawMe ? ((rawMe.user as Record<string, unknown>) || rawMe) : null;
+        const sumJson = sumRes && sumRes.ok ? ((await sumRes.json().catch(() => null)) as { totalXp?: number; streak?: number } | null) : null;
+        if (user) {
+          const email = (typeof user.email === 'string' && user.email) || state.syncConnectedEmail || '';
+          if (!email) return false;
+          setAuthSession({
+            email,
+            token: state.authToken,
+            user: {
+              ...user,
+              ...(typeof sumJson?.totalXp === 'number' ? { xp: sumJson.totalXp } : {}),
+              ...(typeof sumJson?.streak === 'number' ? { streak: sumJson.streak } : {}),
+            },
+          });
+        }
+        return Boolean(user);
+      }
+
+      const res = await fetch(rlLiveUrl('/api/auth/me', '/api/rl-proxy/me'), { headers });
       if (!res.ok) return false;
       const data = (await res.json()) as {
         user?: Record<string, unknown>;
@@ -605,6 +829,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setAuthSession({
           email,
           token: state.authToken,
+          sessionCookie: state.sessionCookie,
           user: {
             ...data.user,
             ...(typeof data.summary?.totalXp === 'number' ? { xp: data.summary.totalXp } : {}),
@@ -618,9 +843,30 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const logoutAccount = async () => {
+    const headers: Record<string, string> = {};
+    if (state.authToken) headers.Authorization = `Bearer ${state.authToken}`;
+    if (state.sessionCookie && !isNativeMobileRuntime()) {
+      headers['X-RL-Cookie'] = state.sessionCookie;
+    }
+    try {
+      await fetch(rlLiveUrl('/api/auth/logout', '/api/rl-proxy/logout'), {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+      });
+    } catch {
+      // Clear local session cleanly even if offline
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    setState({ ...DEFAULT_STATE, phase: 'welcome' });
+    setOverlay({ type: 'none' });
+    setActiveTab('home');
+  };
+
   const resetAccount = () => {
     localStorage.removeItem(STORAGE_KEY);
-    setState(DEFAULT_STATE);
+    setState({ ...DEFAULT_STATE, phase: 'welcome' });
     setOverlay({ type: 'none' });
     setActiveTab('home');
   };
@@ -664,7 +910,10 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       updateBestScore,
       setSyncConnectedEmail,
       setAuthSession,
+      loginAccount,
+      registerAccount,
       syncAccountFromServer,
+      logoutAccount,
       resetAccount,
     }),
     [state, liveCurriculum, resolvedSubjects, activeTab, overlay, dailyRewardModal, queuedRileyPrompt],

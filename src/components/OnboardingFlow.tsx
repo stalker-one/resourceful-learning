@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { YEAR_OPTIONS } from '../data/curriculum';
 import { useRLStore } from '../context/RLStoreContext';
-import { apiUrl } from '../utils/api';
 import { BrandHeaderLockup, RL_ASSETS, SafeAssetImage } from './RLArtwork';
 
 const GOAL_OPTIONS = [
@@ -49,10 +48,13 @@ export const OnboardingFlow: React.FC = () => {
     updateProfile,
     setYearAndKeyStage,
     toggleSubject,
-    setAuthSession,
+    loginAccount,
+    registerAccount,
   } = useRLStore();
   const [step, setStep] = useState(1);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authName, setAuthName] = useState(state.profile.name || '');
   const [email, setEmail] = useState(state.profile.email || '');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -66,32 +68,29 @@ export const OnboardingFlow: React.FC = () => {
     }
   }, [state.phase, setPhase]);
 
-  const handleExistingLogin = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
     setLoggingIn(true);
     try {
-      const res = await fetch(apiUrl('/api/rl-proxy/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setLoginError(data.error || 'Invalid email or password.');
+      const result =
+        authMode === 'login'
+          ? await loginAccount(email, password)
+          : await registerAccount({
+              name: authName || state.profile.name || email.split('@')[0],
+              email,
+              password,
+              yearGroup: state.profile.yearGroup,
+              keyStage: state.profile.keyStage,
+            });
+      if (!result.ok) {
+        setLoginError(result.error || 'Authentication failed.');
       } else {
-        const userObj = (data.user || data.student || data) as Record<string, unknown>;
-        const token =
-          (typeof data.token === 'string' && data.token) ||
-          (typeof data.accessToken === 'string' && data.accessToken) ||
-          null;
-        setAuthSession({ email: email.trim(), token, user: userObj });
         setShowLoginModal(false);
+        setPassword('');
         setPhase('onboarding');
         setStep(1);
       }
-    } catch {
-      setLoginError('Unable to connect to Resourceful Learning right now. Please try again.');
     } finally {
       setLoggingIn(false);
     }
@@ -100,10 +99,10 @@ export const OnboardingFlow: React.FC = () => {
   // PDF Page 4: Splash Screen
   if (state.phase === 'splash') {
     return (
-      <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="min-h-[100dvh] w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
         <div
           onClick={() => setPhase('welcome')}
-          className="w-full sm:max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
+          className="w-full sm:max-w-[430px] min-h-[100dvh] pt-safe pb-safe flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
         >
           {/* Soft Bottom Wave matching PDF p.4 */}
           <svg
@@ -142,9 +141,9 @@ export const OnboardingFlow: React.FC = () => {
   // PDF Page 5: Welcome Screen
   if (state.phase === 'welcome') {
     return (
-      <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-        <div className="w-full sm:max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-clip">
-          <div className="px-4 sm:px-5 pt-5 pb-4 flex-1 flex flex-col justify-between space-y-5">
+      <div className="min-h-[100dvh] w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div className="w-full sm:max-w-[430px] min-h-[100dvh] pt-safe pb-safe bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-clip">
+          <div className="px-4 sm:px-5 pt-4 pb-5 flex-1 flex flex-col justify-between space-y-5">
             <div>
               <div className="flex items-center justify-center">
                 <BrandHeaderLockup divider />
@@ -252,30 +251,80 @@ export const OnboardingFlow: React.FC = () => {
           </div>
         </div>
 
-        {/* Account Login Modal */}
+        {/* Account Login / Register Modal */}
         {showLoginModal && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 pt-safe pb-safe">
+            <div className="w-full max-w-md max-h-[88dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
               <div className="flex items-center justify-between mb-4">
                 <BrandHeaderLockup />
                 <button
-                  onClick={() => setShowLoginModal(false)}
+                  onClick={() => {
+                    setShowLoginModal(false);
+                    setLoginError('');
+                  }}
                   className="text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white px-2 py-1"
                 >
                   Close
                 </button>
               </div>
+
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setLoginError('');
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    authMode === 'login'
+                      ? 'bg-white dark:bg-slate-900 text-[#0056D2] dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setLoginError('');
+                  }}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    authMode === 'register'
+                      ? 'bg-white dark:bg-slate-900 text-[#0056D2] dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+
               <h2 className="font-display text-xl font-bold text-[#0D1B3E] dark:text-white">
-                Sign in with your RL account
+                {authMode === 'login' ? 'Sign in with your RL account' : 'Create your RL account'}
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                One account across learning.resourcefullearning.co.uk and the RL App.
+                One live account across learning.resourcefullearning.co.uk and the RL App.
               </p>
 
-              <form onSubmit={handleExistingLogin} className="mt-5 space-y-4">
+              <form onSubmit={handleAuthSubmit} className="mt-4 space-y-3.5">
+                {authMode === 'register' && (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#0D1B3E] dark:text-white"
+                      placeholder="Enter your name"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Student Email
+                    Email
                   </label>
                   <input
                     type="email"
@@ -283,7 +332,7 @@ export const OnboardingFlow: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-[#0D1B3E] dark:text-white"
-                    placeholder="student@school.co.uk"
+                    placeholder="name@example.com"
                   />
                 </div>
                 <div>
@@ -310,7 +359,13 @@ export const OnboardingFlow: React.FC = () => {
                   className="w-full min-h-[46px] rounded-xl bg-[#0056D2] hover:bg-[#0046AD] text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>{loggingIn ? 'Connecting...' : 'Sign in & Sync Progress'}</span>
+                  <span>
+                    {loggingIn
+                      ? 'Connecting...'
+                      : authMode === 'login'
+                      ? 'Sign in & Sync Progress'
+                      : 'Create Account & Sync'}
+                  </span>
                 </button>
               </form>
 
@@ -323,7 +378,7 @@ export const OnboardingFlow: React.FC = () => {
                   }}
                   className="w-full min-h-[44px] px-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#0056D2] dark:text-sky-300 text-xs font-semibold hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors"
                 >
-                  Continue without signing in
+                  Continue as guest
                 </button>
               </div>
             </div>
@@ -345,8 +400,8 @@ export const OnboardingFlow: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-clip">
+    <div className="min-h-[100dvh] w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-[100dvh] pt-safe pb-safe bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 px-4 sm:px-5 pt-3.5 pb-6 flex flex-col justify-between overflow-x-clip">
         <div className="min-w-0">
           {/* Top bar matching PDF p.6-8 */}
           <div className="flex items-center justify-between gap-2">

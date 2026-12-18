@@ -56,8 +56,8 @@ const MainAppShell: React.FC = () => {
   const pendingTaskCount = state.plannerTasks.filter((t) => !t.completed).length;
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F6F9FE] sm:bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-clip sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
+    <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#F6F9FE] sm:bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-[100dvh] bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-clip sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
         {/* Compact Sticky Mobile App Header matching PDF pages 10-15 */}
         <header className="sticky top-0 z-30 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
           <div className="h-14 px-3.5 sm:px-4 flex items-center justify-between gap-2">
@@ -97,7 +97,7 @@ const MainAppShell: React.FC = () => {
         {/* Fixed Bottom 5-Tab Navigation Bar matching PDF */}
         <nav
           aria-label="Bottom navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-40 h-16 pb-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-40 min-h-16 h-auto py-1.5 pb-[max(0.35rem,env(safe-area-inset-bottom,0px))] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center"
         >
           {NAV_ITEMS.map((item) => {
             const active = activeTab === item.id;

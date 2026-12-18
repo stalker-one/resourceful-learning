@@ -238,8 +238,8 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
   const firstTopic = subjectTopics[0];
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -399,8 +399,8 @@ export const UnitTopicsModal: React.FC<{ unitId: string }> = ({ unitId }) => {
   const pct = unitTopics.length ? Math.round((completedCount / unitTopics.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'subject', subjectId: unit.subjectId })}
@@ -566,8 +566,8 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
   ];
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2">
           <button

@@ -58,8 +58,8 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const completedCount = state.englishCompletedSections.length;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-2">
           <button

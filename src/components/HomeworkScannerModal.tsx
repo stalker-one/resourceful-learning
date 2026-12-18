@@ -173,9 +173,9 @@ export const HomeworkScannerModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#0A0F1D] text-white touch-scroll sm:shadow-2xl flex flex-col">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#0A0F1D] text-white touch-scroll pb-safe sm:shadow-2xl flex flex-col">
       {/* Top White App Bar matching PDF p.32 */}
-      <div className="bg-white dark:bg-slate-900 text-[#0D1B3E] dark:text-white px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <div className="bg-white dark:bg-slate-900 text-[#0D1B3E] dark:text-white pt-safe px-4 py-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
         <button
           onClick={() => {
             stopCamera();

@@ -489,8 +489,8 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -794,8 +794,8 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
     totalMarks >= 200 ? 9 : totalMarks >= 172 ? 8 : totalMarks >= 145 ? 7 : totalMarks >= 115 ? 6 : totalMarks >= 88 ? 5 : 4;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-12">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}

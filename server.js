@@ -73,7 +73,8 @@ async function startServer() {
   app.use("/api", (_req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization,X-RL-Cookie");
+    res.setHeader("Access-Control-Expose-Headers", "X-RL-Session");
     if (_req.method === "OPTIONS") {
       res.status(204).end();
       return;
@@ -83,6 +84,10 @@ async function startServer() {
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, service: "resourceful-learning-app" });
   });
+  function extractUpstreamCookies(upstream) {
+    const rawList = typeof upstream.headers.getSetCookie === "function" ? upstream.headers.getSetCookie() : [upstream.headers.get("set-cookie")].filter(Boolean);
+    return rawList.map((entry) => entry.split(";")[0]?.trim()).filter(Boolean).join("; ");
+  }
   app.post("/api/rl-proxy/login", async (req, res) => {
     const { email, password } = req.body ?? {};
     if (!email || !password) {
@@ -102,11 +107,38 @@ async function startServer() {
         });
         return;
       }
-      const setCookie = upstream.headers.get("set-cookie");
-      if (setCookie) {
-        res.setHeader("X-RL-Session", setCookie);
+      const sessionCookie = extractUpstreamCookies(upstream);
+      const token = typeof data.token === "string" && data.token || typeof data.accessToken === "string" && data.accessToken || null;
+      if (sessionCookie) {
+        res.setHeader("X-RL-Session", sessionCookie);
       }
-      res.json(data);
+      const authHeaders = { "User-Agent": "ResourcefulLearningApp/1.0" };
+      if (token) authHeaders.Authorization = `Bearer ${token}`;
+      if (sessionCookie) authHeaders.Cookie = sessionCookie;
+      let meUser = null;
+      let summary = null;
+      if (token || sessionCookie) {
+        const [meRes, sumRes] = await Promise.all([
+          fetch(`${RL_API_BASE}/api/auth/me`, { headers: authHeaders }).catch(() => null),
+          fetch(`${RL_API_BASE}/api/skillquest/summary`, { headers: authHeaders }).catch(() => null)
+        ]);
+        if (meRes && meRes.ok) {
+          const meJson = await meRes.json().catch(() => null);
+          if (meJson) {
+            meUser = meJson.user || meJson;
+          }
+        }
+        if (sumRes && sumRes.ok) {
+          summary = await sumRes.json().catch(() => null);
+        }
+      }
+      res.json({
+        ...data,
+        ...meUser ? { user: meUser } : {},
+        ...summary ? { summary } : {},
+        ...sessionCookie ? { sessionCookie } : {},
+        ...token ? { token } : {}
+      });
     } catch {
       res.status(502).json({
         error: "Unable to reach learning.resourcefullearning.co.uk. Please check your connection and try again."
@@ -132,12 +164,31 @@ async function startServer() {
         });
         return;
       }
-      res.json(data);
+      const sessionCookie = extractUpstreamCookies(upstream);
+      if (sessionCookie) {
+        res.setHeader("X-RL-Session", sessionCookie);
+      }
+      res.json({
+        ...data,
+        ...sessionCookie ? { sessionCookie } : {}
+      });
     } catch {
       res.status(502).json({
         error: "Unable to reach learning.resourcefullearning.co.uk."
       });
     }
+  });
+  app.post("/api/rl-proxy/logout", async (req, res) => {
+    const authHeader = req.headers.authorization;
+    const cookieHeader = req.headers["x-rl-cookie"];
+    const headers = { "User-Agent": "ResourcefulLearningApp/1.0" };
+    if (authHeader) headers.Authorization = authHeader;
+    if (cookieHeader) headers.Cookie = cookieHeader;
+    try {
+      await fetch(`${RL_API_BASE}/api/auth/logout`, { method: "POST", headers }).catch(() => null);
+    } catch {
+    }
+    res.json({ ok: true });
   });
   app.get("/api/rl-proxy/me", async (req, res) => {
     const authHeader = req.headers.authorization;
@@ -161,7 +212,8 @@ async function startServer() {
         res.status(meRes.status).json({ error: "Session expired or unauthorized." });
         return;
       }
-      const user = await meRes.json().catch(() => null);
+      const rawMe = await meRes.json().catch(() => null);
+      const user = rawMe ? rawMe.user || rawMe : null;
       const summary = summaryRes && summaryRes.ok ? await summaryRes.json().catch(() => null) : null;
       const revisionPlans = plansRes && plansRes.ok ? await plansRes.json().catch(() => null) : null;
       res.json({ user, summary, revisionPlans });

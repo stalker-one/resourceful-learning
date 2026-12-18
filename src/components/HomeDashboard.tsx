@@ -38,11 +38,18 @@ export const HomeDashboard: React.FC = () => {
   const mySubjects = resolvedSubjects.filter((s) => profile.subjects.includes(s.id));
   const upcomingTasks = plannerTasks.filter((t) => !t.completed).slice(0, 2);
 
+  const displayName = profile.name.trim();
   const greetingText = isPrimary
-    ? `Hi, ${profile.name}!`
+    ? displayName
+      ? `Hi, ${displayName}!`
+      : 'Hi there!'
     : isKS3
-    ? `Hey, ${profile.name}!`
-    : `Good morning, ${profile.name}`;
+    ? displayName
+      ? `Hey, ${displayName}!`
+      : 'Hey there!'
+    : displayName
+    ? `Good morning, ${displayName}`
+    : 'Good morning';
 
   const subHeading = isPrimary
     ? `${profile.yearGroup} · Key Stage 1/2`
@@ -59,7 +66,10 @@ export const HomeDashboard: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight truncate">
-              Hi, <span className="text-[#0056D2] dark:text-sky-400">{profile.name}!</span>
+              Hi{displayName ? ', ' : ' '}
+              <span className="text-[#0056D2] dark:text-sky-400">
+                {displayName ? `${displayName}!` : 'there!'}
+              </span>
             </h1>
             <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100/90 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-bold">
               <Trophy className="w-3.5 h-3.5 text-amber-500" />
@@ -77,7 +87,10 @@ export const HomeDashboard: React.FC = () => {
           <h1 className="font-display text-xl min-[375px]:text-2xl font-extrabold text-[#0D1B3E] dark:text-white tracking-tight">
             {isKS3 ? (
               <>
-                Hey, <span className="text-[#0056D2] dark:text-sky-400">{profile.name}!</span>
+                Hey{displayName ? ', ' : ' '}
+                <span className="text-[#0056D2] dark:text-sky-400">
+                  {displayName ? `${displayName}!` : 'there!'}
+                </span>
               </>
             ) : (
               greetingText
