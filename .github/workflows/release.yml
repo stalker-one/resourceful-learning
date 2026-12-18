@@ -27,7 +27,23 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 2000
+          npm_config_fetch_retry_maxtimeout: 15000
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-audit --no-fund; then
+              break
+            fi
+            echo "npm install failed (attempt $attempt/3)"
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            npm cache clean --force || true
+            rm -rf node_modules
+            sleep $((attempt * 5))
+          done
 
       - name: Lint and build PWA
         run: |
@@ -54,15 +70,46 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Install dependencies & build web assets for Android
+      - name: Install dependencies for Android
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 2000
+          npm_config_fetch_retry_maxtimeout: 15000
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-audit --no-fund; then
+              break
+            fi
+            echo "npm install failed (attempt $attempt/3)"
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            npm cache clean --force || true
+            rm -rf node_modules
+            sleep $((attempt * 5))
+          done
+
+      - name: Build web assets for Android
         env:
           VITE_API_BASE_URL: ${{ vars.RL_CHAT_API_URL || '' }}
-        run: |
-          npm install --legacy-peer-deps --no-audit --no-fund
-          npm run build
+        run: npm run build
 
       - name: Install Capacitor Android
-        run: npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 2000
+          npm_config_fetch_retry_maxtimeout: 15000
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-save --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/android@^7.4.3; then
+              break
+            fi
+            echo "Capacitor install failed (attempt $attempt/3)"
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
 
       - name: Add, configure insets & icons, and sync Capacitor Android
         run: |
@@ -140,7 +187,7 @@ jobs:
 
       - name: Restore or create persistent Android release keystore
         id: keystore
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.android/rl-release.keystore
           key: rl-android-release-keystore-v1
@@ -236,15 +283,46 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies & build web assets for iOS
+      - name: Install dependencies for iOS
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 2000
+          npm_config_fetch_retry_maxtimeout: 15000
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-audit --no-fund; then
+              break
+            fi
+            echo "npm install failed (attempt $attempt/3)"
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            npm cache clean --force || true
+            rm -rf node_modules
+            sleep $((attempt * 5))
+          done
+
+      - name: Build web assets for iOS
         env:
           VITE_API_BASE_URL: ${{ vars.RL_CHAT_API_URL || '' }}
-        run: |
-          npm install --legacy-peer-deps --no-audit --no-fund
-          npm run build
+        run: npm run build
 
       - name: Install Capacitor iOS
-        run: npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 2000
+          npm_config_fetch_retry_maxtimeout: 15000
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-save --no-audit --no-fund @capacitor/core@^7.4.3 @capacitor/cli@^7.4.3 @capacitor/ios@^7.4.3; then
+              break
+            fi
+            echo "Capacitor iOS install failed (attempt $attempt/3)"
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
 
       - name: Add & sync Capacitor iOS project
         run: |
