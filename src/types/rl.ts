@@ -87,6 +87,39 @@ export interface SubjectItem {
   accentBg: string;
   accentText: string;
   iconKey: 'maths' | 'biology' | 'chemistry' | 'physics' | 'english' | 'science' | 'history' | 'geography';
+  imageUrl?: string;
+}
+
+export interface LiveUnitRef {
+  id: string;
+  name: string;
+}
+
+export interface LiveSubjectRecord {
+  id: string;
+  key: string;
+  name: string;
+  imageUrl?: string;
+  fullImageUrl?: string;
+  proxiedImageUrl?: string;
+  units: string[];
+  unitObjs?: LiveUnitRef[];
+}
+
+export interface LiveKeyStageRecord {
+  id: string;
+  key: string;
+  name: string;
+  grades: Array<{ id: string; name: string; key: string }>;
+}
+
+export interface LiveCurriculumState {
+  loaded: boolean;
+  source: string;
+  fetchedAt?: string;
+  subjects: LiveSubjectRecord[];
+  keyStages: LiveKeyStageRecord[];
+  features: Record<string, { enabled?: boolean; roles?: string[]; plans?: string[] }>;
 }
 
 export interface EnglishTextItem {

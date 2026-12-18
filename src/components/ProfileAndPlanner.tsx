@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   BarChart3,
   Bookmark,
   Calendar,
   Check,
-  CheckCircle2,
-  Crown,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   Gift,
-  LogOut,
+  HelpCircle,
+  Laugh,
+  Lightbulb,
+  Lock,
   Moon,
   Plus,
   RefreshCw,
@@ -23,12 +25,26 @@ import {
   Trophy,
   User,
   X,
+  Zap,
 } from 'lucide-react';
-import { SUBJECTS, TOPICS, YEAR_OPTIONS } from '../data/curriculum';
+import { TOPICS, YEAR_OPTIONS } from '../data/curriculum';
 import { TROPHY_CATALOGUE } from '../data/rewardsAndGames';
 import { useRLStore } from '../context/RLStoreContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { APP_ICON_THEMES, RL_ASSETS, SafeAssetImage } from './RLArtwork';
+import { APP_ICON_THEMES, RL_ASSETS, SafeAssetImage, SubjectArtworkBadge } from './RLArtwork';
+
+function getTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getMondayOfWeek(refDate: Date): Date {
+  const d = new Date(refDate);
+  const day = d.getDay(); // 0 = Sun, 1 = Mon...
+  const diff = (day === 0 ? -6 : 1) - day;
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
 
 export const ProfileHubView: React.FC = () => {
   const {
@@ -41,14 +57,17 @@ export const ProfileHubView: React.FC = () => {
 
   const [brainAnswerShown, setBrainAnswerShown] = useState(false);
 
-  const completedTopicsCount = Object.values(state.topicProgress).filter((p) => p.quiz).length + 22;
+  const completedTopicsCount = Object.values(state.topicProgress).filter((p) => p.quiz).length;
   const unlockedTrophies = TROPHY_CATALOGUE.filter((tr) =>
     TOPICS.some((t) => t.unitId === tr.unitId && state.topicProgress[t.id]?.quiz),
-  ).length + 5;
+  ).length;
+  const todayTasksCount = state.plannerTasks.filter(
+    (t) => t.date === getTodayIso() && !t.completed,
+  ).length;
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Header */}
+    <div className="space-y-5 pb-8">
+      {/* Header (PDF p.36) */}
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1B3E] dark:text-white">
           Profile
@@ -72,7 +91,7 @@ export const ProfileHubView: React.FC = () => {
       </div>
 
       {/* Student Card */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <SafeAssetImage
             src={RL_ASSETS.rileyAvatar}
@@ -115,7 +134,9 @@ export const ProfileHubView: React.FC = () => {
             <div className="font-display font-extrabold text-sm sm:text-base text-[#0D1B3E] dark:text-white tabular-nums truncate">
               {state.streakCount} day streak
             </div>
-            <div className="text-xs text-slate-500 truncate">Keep it up!</div>
+            <div className="text-xs text-slate-500 truncate">
+              {state.streakCount > 0 ? 'Keep it up!' : 'Start your streak'}
+            </div>
           </div>
         </button>
 
@@ -154,7 +175,7 @@ export const ProfileHubView: React.FC = () => {
           <div className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-[#0D1B3E] dark:text-white">
             {completedTopicsCount}
           </div>
-          <div className="text-[11px] sm:text-xs text-slate-500 leading-tight">Topics done</div>
+          <div className="text-[11px] sm:text-xs text-slate-500 leading-tight">Topics completed</div>
         </div>
         <div className="min-w-0">
           <div className="font-display text-lg sm:text-xl font-extrabold tabular-nums text-[#0056D2] dark:text-sky-400">
@@ -178,20 +199,26 @@ export const ProfileHubView: React.FC = () => {
             {
               title: 'My Planner',
               sub: 'Homework, revision and exams',
-              badge: `${state.plannerTasks.filter((t) => !t.completed).length} tasks`,
+              badge:
+                todayTasksCount > 0
+                  ? `${todayTasksCount} due today`
+                  : `${state.plannerTasks.filter((t) => !t.completed).length} tasks`,
               icon: Calendar,
+              colorBg: 'bg-sky-50 dark:bg-sky-950/50 text-[#0056D2] dark:text-sky-400',
               action: () => setOverlay({ type: 'planner' }),
             },
             {
               title: 'My Progress',
               sub: 'Track your learning across subjects',
               icon: BarChart3,
+              colorBg: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400',
               action: () => setOverlay({ type: 'progress' }),
             },
             {
               title: 'My Achievements',
               sub: 'XP, trophies and rewards',
               icon: Trophy,
+              colorBg: 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400',
               action: () => setOverlay({ type: 'achievements' }),
             },
             {
@@ -199,16 +226,19 @@ export const ProfileHubView: React.FC = () => {
               sub: 'Your saved lessons and materials',
               badge: `${state.savedTopicIds.length} saved`,
               icon: Bookmark,
+              colorBg: 'bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400',
               action: () => setOverlay({ type: 'saved' }),
             },
           ].map((row) => (
             <button
               key={row.title}
               onClick={row.action}
-              className="w-full px-4 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40"
+              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <row.icon className="w-5 h-5 text-[#0056D2] dark:text-sky-400 shrink-0" />
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${row.colorBg}`}>
+                  <row.icon className="w-5 h-5" />
+                </div>
                 <div className="min-w-0">
                   <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">{row.title}</div>
                   <div className="text-xs text-slate-500 truncate">{row.sub}</div>
@@ -216,12 +246,49 @@ export const ProfileHubView: React.FC = () => {
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {row.badge && (
-                  <span className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 whitespace-nowrap">{row.badge}</span>
+                  <span className="text-xs font-semibold text-[#0056D2] dark:text-sky-400 whitespace-nowrap">
+                    {row.badge}
+                  </span>
                 )}
                 <ArrowRight className="w-4 h-4 text-slate-400" />
               </div>
             </button>
           ))}
+        </div>
+      </section>
+
+      {/* Account 2-Column Grid (PDF p.36) */}
+      <section className="space-y-2.5">
+        <h2 className="font-display text-base font-bold text-[#0D1B3E] dark:text-white">Account</h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={() => setOverlay({ type: 'settings' })}
+            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-left"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-[#0056D2] dark:text-sky-400 flex items-center justify-center shrink-0">
+                <User className="w-4 h-4" />
+              </span>
+              <span className="font-semibold text-xs sm:text-sm text-[#0D1B3E] dark:text-white truncate">
+                My Account
+              </span>
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          </button>
+          <button
+            onClick={() => setOverlay({ type: 'settings' })}
+            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-left"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                <Settings className="w-4 h-4" />
+              </span>
+              <span className="font-semibold text-xs sm:text-sm text-[#0D1B3E] dark:text-white truncate">
+                Settings
+              </span>
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          </button>
         </div>
       </section>
 
@@ -270,29 +337,16 @@ export const ProfileHubView: React.FC = () => {
         </div>
       </section>
 
-      {/* Account Actions */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-        <button
-          onClick={() => setOverlay({ type: 'settings' })}
-          className="w-full px-4 py-4 flex items-center justify-between text-left"
-        >
-          <span className="flex items-center gap-3 text-sm font-semibold">
-            <Settings className="w-5 h-5 text-slate-500" />
-            <span>Account, Sync &amp; App Preferences</span>
-          </span>
-          <ArrowRight className="w-4 h-4 text-slate-400" />
-        </button>
-        <button
-          onClick={() => setPhase('onboarding')}
-          className="w-full px-4 py-4 flex items-center justify-between text-left"
-        >
-          <span className="flex items-center gap-3 text-sm font-semibold text-[#0056D2]">
-            <RefreshCw className="w-5 h-5" />
-            <span>Replay Onboarding Setup</span>
-          </span>
-          <ArrowRight className="w-4 h-4 text-slate-400" />
-        </button>
-      </div>
+      <button
+        onClick={() => setPhase('onboarding')}
+        className="w-full px-4 py-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-left"
+      >
+        <span className="flex items-center gap-3 text-sm font-semibold text-[#0056D2]">
+          <RefreshCw className="w-4 h-4" />
+          <span>Update Year Group &amp; Preferences</span>
+        </span>
+        <ArrowRight className="w-4 h-4 text-slate-400" />
+      </button>
     </div>
   );
 };
@@ -304,7 +358,7 @@ export const DailyRewardModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 text-center space-y-4 shadow-xl">
+      <div className="w-full max-w-sm max-h-[90dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 text-center space-y-4 shadow-xl">
         <div className="flex justify-end">
           <button onClick={closeDailyRewardModal} aria-label="Close" className="p-1">
             <X className="w-5 h-5 text-slate-400" />
@@ -316,13 +370,22 @@ export const DailyRewardModal: React.FC = () => {
             alt="Revision Meme"
             className="w-full max-h-48 rounded-2xl object-contain bg-slate-950 mx-auto"
           />
+        ) : dailyRewardModal.type === 'xp' ? (
+          <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-[#0056D2] to-amber-400 text-white flex flex-col items-center justify-center mx-auto shadow-sm">
+            <Zap className="w-7 h-7 mb-0.5 fill-current" />
+            <span className="font-display font-extrabold text-lg">+10 XP</span>
+          </div>
+        ) : dailyRewardModal.type === 'joke' ? (
+          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-300 to-orange-400 text-slate-900 flex items-center justify-center mx-auto">
+            <Laugh className="w-10 h-10" />
+          </div>
+        ) : dailyRewardModal.type === 'riddle' ? (
+          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center mx-auto">
+            <HelpCircle className="w-10 h-10" />
+          </div>
         ) : (
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-[#0056D2] to-amber-400 text-white flex items-center justify-center mx-auto">
-            {dailyRewardModal.type === 'xp' ? (
-              <span className="font-display font-extrabold text-xl">+10 XP</span>
-            ) : (
-              <Sparkles className="w-9 h-9" />
-            )}
+          <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white flex items-center justify-center mx-auto">
+            <Lightbulb className="w-10 h-10" />
           </div>
         )}
         <div>
@@ -347,22 +410,59 @@ export const DailyRewardModal: React.FC = () => {
 
 // MY PLANNER MODAL (PDF p.36)
 export const MyPlannerModal: React.FC = () => {
-  const { state, setOverlay, addPlannerTask, togglePlannerTask, deletePlannerTask } = useRLStore();
+  const {
+    state,
+    resolvedSubjects,
+    setOverlay,
+    addPlannerTask,
+    togglePlannerTask,
+    deletePlannerTask,
+  } = useRLStore();
+
+  const todayStr = getTodayIso();
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDate, setSelectedDate] = useState(todayStr);
+
   const [showAdd, setShowAdd] = useState(false);
   const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState('Maths');
+  const [subject, setSubject] = useState(resolvedSubjects[0]?.name || 'Maths');
   const [type, setType] = useState<'Homework' | 'Revision' | 'Exam' | 'Quiz'>('Homework');
-  const [date, setDate] = useState('2026-12-17');
+  const [date, setDate] = useState(todayStr);
   const [time, setTime] = useState('16:00');
   const [reminder, setReminder] = useState(true);
   const [notes, setNotes] = useState('');
 
-  const todayTasks = state.plannerTasks.filter((t) => t.date === '2026-12-17');
-  const todayDone = todayTasks.filter((t) => t.completed).length;
+  const weekDays = useMemo(() => {
+    const base = new Date();
+    base.setDate(base.getDate() + weekOffset * 7);
+    const monday = getMondayOfWeek(base);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      return {
+        iso,
+        shortDay: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+        dayNum: d.getDate(),
+        hasTask: state.plannerTasks.some((t) => t.date === iso),
+      };
+    });
+  }, [weekOffset, state.plannerTasks]);
+
+  const monthHeading = useMemo(() => {
+    const mid = new Date(weekDays[2]?.iso || todayStr);
+    return mid.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  }, [weekDays, todayStr]);
+
+  const selectedDayTasks = state.plannerTasks.filter((t) => t.date === selectedDate);
+  const selectedDayDone = selectedDayTasks.filter((t) => t.completed).length;
+  const upcomingTasks = state.plannerTasks
+    .filter((t) => t.date > selectedDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5 pb-20">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-28">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -370,102 +470,142 @@ export const MyPlannerModal: React.FC = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <span className="font-display font-bold text-base">My Planner</span>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold inline-flex items-center gap-1"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add task</span>
-          </button>
+          <div className="text-center">
+            <div className="font-display font-bold text-base">My Planner</div>
+            <div className="text-[11px] text-slate-500">Your tasks, homework and key dates</div>
+          </div>
+          <div className="w-10" />
         </div>
 
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3">
-          <Flame className="w-6 h-6 text-amber-500" />
-          <div>
-            <div className="font-bold text-sm">{state.streakCount} day streak</div>
-            <div className="text-xs text-slate-600 dark:text-slate-400">
-              Same calendar database synced across RL Website &amp; App.
+        {/* Streak callout with Riley */}
+        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Flame className="w-6 h-6 text-amber-500 shrink-0" />
+            <div>
+              <div className="font-bold text-sm">{state.streakCount} day streak</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400">
+                {state.streakCount > 0
+                  ? 'Keep learning to grow your streak!'
+                  : 'Complete a task or lesson today to start!'}
+              </div>
             </div>
           </div>
+          <SafeAssetImage
+            src={RL_ASSETS.rileyAvatar}
+            alt="Riley"
+            className="w-10 h-10 rounded-full object-cover shrink-0"
+          />
         </div>
 
-        {/* Today */}
+        {/* Week Strip (PDF p.36 middle) */}
+        <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setWeekOffset((w) => w - 1)}
+              aria-label="Previous week"
+              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+              {monthHeading}
+            </span>
+            <button
+              onClick={() => setWeekOffset((w) => w + 1)}
+              aria-label="Next week"
+              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {weekDays.map((wd) => {
+              const active = wd.iso === selectedDate;
+              return (
+                <button
+                  key={wd.iso}
+                  onClick={() => {
+                    setSelectedDate(wd.iso);
+                    setDate(wd.iso);
+                  }}
+                  className={`py-2 rounded-2xl flex flex-col items-center gap-1 transition-colors ${
+                    active
+                      ? 'bg-[#0056D2] text-white'
+                      : wd.iso === todayStr
+                      ? 'bg-sky-50 dark:bg-sky-950/40 text-[#0056D2] dark:text-sky-300'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="text-[10px] font-medium opacity-80">{wd.shortDay}</span>
+                  <span className="font-display font-bold text-sm tabular-nums">{wd.dayNum}</span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      wd.hasTask
+                        ? active
+                          ? 'bg-white'
+                          : 'bg-[#0056D2]'
+                        : 'bg-transparent'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Selected Day Tasks */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg">Today</h2>
+            <h2 className="font-display font-bold text-lg">
+              {selectedDate === todayStr
+                ? 'Today'
+                : new Date(selectedDate).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+            </h2>
             <span className="text-xs font-semibold text-slate-500 tabular-nums">
-              {todayDone} of {todayTasks.length} completed
+              {selectedDayDone} of {selectedDayTasks.length} completed
             </span>
           </div>
-          <div className="space-y-2">
-            {todayTasks.map((task) => (
-              <div
-                key={task.id}
-                className="p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3"
-              >
-                <button
-                  onClick={() => togglePlannerTask(task.id)}
-                  className="flex items-center gap-3 text-left flex-1 min-w-0"
+
+          {selectedDayTasks.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-500">
+              No tasks scheduled for this day yet. Tap &ldquo;+ Add task&rdquo; below to plan your homework or revision.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {selectedDayTasks.map((task) => (
+                <div
+                  key={task.id}
+                  className="p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3"
                 >
-                  <span
-                    className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
-                      task.completed
-                        ? 'bg-[#0056D2] border-[#0056D2] text-white'
-                        : 'border-slate-300 dark:border-slate-600'
-                    }`}
+                  <button
+                    onClick={() => togglePlannerTask(task.id)}
+                    className="flex items-center gap-3 text-left flex-1 min-w-0"
                   >
-                    {task.completed && <Check className="w-4 h-4" />}
-                  </span>
-                  <div className="min-w-0">
-                    <div
-                      className={`text-sm font-semibold truncate ${
-                        task.completed ? 'line-through text-slate-400' : 'text-[#0D1B3E] dark:text-white'
+                    <span
+                      className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
+                        task.completed
+                          ? 'bg-[#0056D2] border-[#0056D2] text-white'
+                          : 'border-slate-300 dark:border-slate-600'
                       }`}
                     >
-                      {task.title}
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {task.subject} · {task.type} {task.time ? `· ${task.time}` : ''}
-                    </div>
-                  </div>
-                </button>
-                <button
-                  onClick={() => deletePlannerTask(task.id)}
-                  aria-label="Delete task"
-                  className="p-2 text-slate-400 hover:text-rose-600"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Upcoming */}
-        <div className="space-y-2.5">
-          <h2 className="font-display font-bold text-base">Upcoming</h2>
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-            {state.plannerTasks
-              .filter((t) => t.date !== '2026-12-17')
-              .map((t) => (
-                <div key={t.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
-                  <button
-                    onClick={() => togglePlannerTask(t.id)}
-                    className="flex items-center gap-3 text-left flex-1"
-                  >
-                    <Calendar className="w-5 h-5 text-[#0056D2] shrink-0" />
-                    <div>
-                      <div className={`text-sm font-semibold ${t.completed ? 'line-through text-slate-400' : ''}`}>
-                        {t.title}
+                      {task.completed && <Check className="w-4 h-4" />}
+                    </span>
+                    <div className="min-w-0">
+                      <div
+                        className={`text-sm font-semibold truncate ${
+                          task.completed ? 'line-through text-slate-400' : 'text-[#0D1B3E] dark:text-white'
+                        }`}
+                      >
+                        {task.title}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {t.date} · {t.subject} · {t.type}
+                        {task.subject} · {task.type} {task.time ? `· ${task.time}` : ''}
                       </div>
                     </div>
                   </button>
                   <button
-                    onClick={() => deletePlannerTask(t.id)}
+                    onClick={() => deletePlannerTask(task.id)}
                     aria-label="Delete task"
                     className="p-2 text-slate-400 hover:text-rose-600"
                   >
@@ -473,29 +613,85 @@ export const MyPlannerModal: React.FC = () => {
                   </button>
                 </div>
               ))}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Add Task Sheet (PDF p.36 right) */}
-        {showAdd && (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!title.trim()) return;
-                addPlannerTask({ title: title.trim(), subject, type, date, time, reminder, notes });
-                setTitle('');
-                setNotes('');
-                setShowAdd(false);
-              }}
-              className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-lg">Add Task</h3>
-                <button type="button" onClick={() => setShowAdd(false)}>
-                  <X className="w-5 h-5" />
-                </button>
+        {/* Upcoming */}
+        <div className="space-y-2.5">
+          <h2 className="font-display font-bold text-base">Upcoming</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+            {upcomingTasks.length === 0 ? (
+              <div className="px-4 py-5 text-xs text-slate-500 text-center">
+                No upcoming deadlines scheduled after this date.
               </div>
+            ) : (
+              upcomingTasks.map((t) => (
+                <div key={t.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                  <button
+                    onClick={() => togglePlannerTask(t.id)}
+                    className="flex items-center gap-3 text-left flex-1 min-w-0"
+                  >
+                    <Calendar className="w-5 h-5 text-[#0056D2] shrink-0" />
+                    <div className="min-w-0">
+                      <div className={`text-sm font-semibold truncate ${t.completed ? 'line-through text-slate-400' : ''}`}>
+                        {t.title}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate">
+                        {t.date} · {t.subject} · {t.type}
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => deletePlannerTask(t.id)}
+                    aria-label="Delete task"
+                    className="p-2 text-slate-400 hover:text-rose-600 shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Fixed Bottom Add Task CTA (PDF p.36) */}
+      <div className="sticky bottom-0 px-4 py-3 bg-[#F6F9FE]/95 dark:bg-slate-950/95 backdrop-blur-sm border-t border-slate-200/70 dark:border-slate-800">
+        <button
+          onClick={() => setShowAdd(true)}
+          className="w-full min-h-[48px] rounded-2xl bg-[#0056D2] hover:bg-[#0046AD] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm"
+        >
+          <Plus className="w-5 h-5" />
+          <span>Add task</span>
+        </button>
+      </div>
+
+      {/* Add Task Sheet (PDF p.36 right) */}
+      {showAdd && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!title.trim()) return;
+              addPlannerTask({ title: title.trim(), subject, type, date, time, reminder, notes });
+              setSelectedDate(date);
+              setTitle('');
+              setNotes('');
+              setShowAdd(false);
+            }}
+            className="w-full max-w-md max-h-[88dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-lg">Add Task</h3>
+              <button type="button" onClick={() => setShowAdd(false)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Task name *
+              </label>
               <input
                 required
                 type="text"
@@ -504,20 +700,30 @@ export const MyPlannerModal: React.FC = () => {
                 placeholder="e.g. Maths homework"
                 className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
-              <div className="grid grid-cols-2 gap-3">
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Subject
+                </label>
                 <select
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 >
-                  {SUBJECTS.map((s) => (
+                  {resolvedSubjects.map((s) => (
                     <option key={s.id} value={s.name}>{s.name}</option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Type
+                </label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as 'Homework' | 'Revision' | 'Exam' | 'Quiz')}
-                  className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 >
                   <option>Homework</option>
                   <option>Revision</option>
@@ -525,37 +731,46 @@ export const MyPlannerModal: React.FC = () => {
                   <option>Quiz</option>
                 </select>
               </div>
-              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
-                />
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
-                />
-              </div>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Notes (optional)"
-                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+            </div>
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
-              <button
-                type="submit"
-                className="w-full min-h-[46px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
-              >
-                Add task
-              </button>
-            </form>
-          </div>
-        )}
-      </div>
+              <input
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="w-full min-w-0 min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              />
+            </div>
+            <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold">
+              <span>Reminder (10 minutes before)</span>
+              <input
+                type="checkbox"
+                checked={reminder}
+                onChange={(e) => setReminder(e.target.checked)}
+                className="w-4 h-4 accent-[#0056D2]"
+              />
+            </label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Add any extra details... (optional)"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full min-h-[46px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
+            >
+              Add task
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
@@ -564,12 +779,102 @@ export const MyPlannerModal: React.FC = () => {
 export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achievements' | 'saved' }> = ({
   mode,
 }) => {
-  const { state, setOverlay, toggleSaveTopic } = useRLStore();
-  const level = Math.floor(state.xp / 200) + 2;
+  const { state, resolvedSubjects, setOverlay, toggleSaveTopic } = useRLStore();
+  const [achieveTab, setAchieveTab] = useState<'trophies' | 'achievements'>('trophies');
+
+  const level = Math.floor(state.xp / 200) + 1;
   const xpIntoLevel = state.xp % 200;
 
+  const completedTopicsCount = Object.values(state.topicProgress).filter((p) => p.quiz).length;
+  const activitiesCompleted = Object.values(state.activityLog).reduce((sum, n) => sum + n, 0);
+
+  // Real Mon–Sun bars derived from state.activityLog
+  const weeklyBars = useMemo(() => {
+    const monday = getMondayOfWeek(new Date());
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      return {
+        day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+        count: state.activityLog[iso] ?? 0,
+      };
+    });
+    const maxCount = Math.max(1, ...days.map((d) => d.count));
+    return days.map((d) => ({
+      ...d,
+      heightPct: d.count > 0 ? Math.max(18, Math.round((d.count / maxCount) * 100)) : 8,
+    }));
+  }, [state.activityLog]);
+
+  // Real per-subject completion %
+  const subjectProgressRows = useMemo(() => {
+    return resolvedSubjects
+      .filter((s) => state.profile.subjects.includes(s.id))
+      .slice(0, 4)
+      .map((s) => {
+        const subTopics = TOPICS.filter((t) => t.subjectId === s.id);
+        const totalStages = Math.max(1, subTopics.length * 4);
+        const doneStages = subTopics.reduce((acc, t) => {
+          const p = state.topicProgress[t.id];
+          if (!p) return acc;
+          return acc + (p.video ? 1 : 0) + (p.slides ? 1 : 0) + (p.practise ? 1 : 0) + (p.quiz ? 1 : 0);
+        }, 0);
+        const doneTopics = subTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+        const pct = subTopics.length ? Math.round((doneStages / totalStages) * 100) : 0;
+        return { subject: s, doneTopics, totalTopics: subTopics.length, pct };
+      });
+  }, [resolvedSubjects, state.profile.subjects, state.topicProgress]);
+
+  const continueTopic = useMemo(() => {
+    return TOPICS.find((t) => !state.topicProgress[t.id]?.quiz) || TOPICS[0];
+  }, [state.topicProgress]);
+
+  const trophyStates = useMemo(() => {
+    return TROPHY_CATALOGUE.map((tr) => ({
+      ...tr,
+      unlocked: TOPICS.some((t) => t.unitId === tr.unitId && state.topicProgress[t.id]?.quiz),
+    }));
+  }, [state.topicProgress]);
+
+  const unlockedCount = trophyStates.filter((t) => t.unlocked).length;
+  const nextLockedTrophy = trophyStates.find((t) => !t.unlocked);
+
+  const achievementsList = [
+    {
+      title: 'First Step',
+      desc: 'Complete your first learning activity',
+      done: activitiesCompleted >= 1,
+    },
+    {
+      title: 'Quiz Finisher',
+      desc: 'Complete your first topic quiz',
+      done: completedTopicsCount >= 1,
+    },
+    {
+      title: '5-Day Streak',
+      desc: 'Learn 5 days in a row',
+      done: state.streakCount >= 5,
+    },
+    {
+      title: 'Daily 5 Finisher',
+      desc: 'Finish all 5 Daily 5 questions in a day',
+      done: state.daily5CompletedIds.length >= 5,
+    },
+    {
+      title: '100 XP Club',
+      desc: 'Earn 100 XP across lessons and quizzes',
+      done: state.xp >= 100,
+    },
+    {
+      title: 'English Hub Scholar',
+      desc: 'Complete an English Literature section',
+      done: state.englishCompletedSections.length >= 1,
+    },
+  ];
+
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
@@ -590,82 +895,241 @@ export const ProgressAndAchievementsModal: React.FC<{ mode: 'progress' | 'achiev
 
         {mode === 'progress' && (
           <>
-            <div className="p-6 rounded-3xl bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="p-5 rounded-3xl bg-gradient-to-r from-[#0056D2] to-[#1D7AFC] text-white space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="font-display text-2xl font-extrabold">Level {level}</div>
                   <div className="text-xs text-sky-100 tabular-nums">{state.xp.toLocaleString()} XP</div>
                 </div>
-                <span className="text-xs font-semibold tabular-nums">
+                <span className="text-xs font-semibold tabular-nums bg-white/15 px-3 py-1 rounded-full">
                   {200 - xpIntoLevel} XP to Level {level + 1}
                 </span>
               </div>
               <div className="h-2.5 bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-white rounded-full" style={{ width: `${(xpIntoLevel / 200) * 100}%` }} />
+                <div className="h-full bg-white rounded-full transition-all" style={{ width: `${(xpIntoLevel / 200) * 100}%` }} />
               </div>
             </div>
 
+            {/* Your learning this week (PDF p.37) */}
             <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
               <h2 className="font-display font-bold text-base">Your learning this week</h2>
-              <div className="grid grid-cols-7 gap-2 items-end h-28 pt-4">
-                {[
-                  { day: 'Mon', h: 35 },
-                  { day: 'Tue', h: 55 },
-                  { day: 'Wed', h: 80 },
-                  { day: 'Thu', h: 65 },
-                  { day: 'Fri', h: 90 },
-                  { day: 'Sat', h: 25 },
-                  { day: 'Sun', h: 45 },
-                ].map((bar) => (
-                  <div key={bar.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                    <div
-                      className="w-full max-w-[24px] rounded-t-lg bg-[#0056D2]"
-                      style={{ height: `${bar.h}%` }}
-                    />
-                    <span className="text-[11px] text-slate-500">{bar.day}</span>
+              <div className="grid grid-cols-[auto_1fr] gap-4 items-end">
+                <div className="space-y-2.5 pr-2">
+                  <div>
+                    <div className="font-display text-xl font-extrabold tabular-nums text-[#0D1B3E] dark:text-white">
+                      {completedTopicsCount}
+                    </div>
+                    <div className="text-[11px] text-slate-500 leading-tight">Topics completed</div>
                   </div>
-                ))}
+                  <div>
+                    <div className="font-display text-xl font-extrabold tabular-nums text-[#0056D2] dark:text-sky-400">
+                      {activitiesCompleted}
+                    </div>
+                    <div className="text-[11px] text-slate-500 leading-tight">Activities completed</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1.5 items-end h-24 pt-2">
+                  {weeklyBars.map((bar) => (
+                    <div key={bar.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                      <div
+                        title={`${bar.day}: ${bar.count} activities`}
+                        className={`w-full max-w-[20px] rounded-t-lg transition-all ${
+                          bar.count > 0 ? 'bg-[#0056D2]' : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                        style={{ height: `${bar.heightPct}%` }}
+                      />
+                      <span className="text-[10px] text-slate-500">{bar.day}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h2 className="font-display font-bold text-base">Subject Progress</h2>
-              {SUBJECTS.slice(0, 4).map((s, idx) => {
-                const pct = [40, 30, 20, 40][idx] || 25;
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => setOverlay({ type: 'subject', subjectId: s.id })}
-                    className="w-full text-left space-y-1.5"
-                  >
+            {/* Subject Progress (PDF p.37) */}
+            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display font-bold text-base">Subject Progress</h2>
+                <button
+                  onClick={() => setOverlay({ type: 'none' })}
+                  className="text-xs font-semibold text-[#0056D2]"
+                >
+                  See all subjects →
+                </button>
+              </div>
+              {subjectProgressRows.map(({ subject, doneTopics, totalTopics, pct }) => (
+                <button
+                  key={subject.id}
+                  onClick={() => setOverlay({ type: 'subject', subjectId: subject.id })}
+                  className="w-full text-left flex items-center gap-3 py-1"
+                >
+                  <SubjectArtworkBadge
+                    iconKey={subject.iconKey}
+                    imageUrl={subject.imageUrl}
+                    accentBg={subject.accentBg}
+                    accentText={subject.accentText}
+                    name={subject.name}
+                    boxClassName="w-9 h-9 rounded-xl"
+                    iconClassName="w-4 h-4"
+                  />
+                  <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex justify-between text-xs font-semibold">
-                      <span>{s.name}</span>
-                      <span className="tabular-nums">{pct}%</span>
+                      <span className="truncate">{subject.name}</span>
+                      <span className="tabular-nums text-slate-500">
+                        {doneTopics}/{totalTopics} · {pct}%
+                      </span>
                     </div>
                     <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-[#0056D2] rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-full bg-[#0056D2] rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
-                  </button>
-                );
-              })}
+                  </div>
+                </button>
+              ))}
             </div>
+
+            {/* Keep it going! (PDF p.37) */}
+            {continueTopic && (
+              <div className="p-4 rounded-3xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                    <Flame className="w-4 h-4" />
+                    <span>Keep it going!</span>
+                  </div>
+                  <div className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white truncate mt-0.5">
+                    {continueTopic.title}
+                  </div>
+                  <button
+                    onClick={() => setOverlay({ type: 'topic', topicId: continueTopic.id })}
+                    className="mt-2.5 min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0056D2] text-white text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <span>Continue learning →</span>
+                  </button>
+                </div>
+                <SafeAssetImage
+                  src={RL_ASSETS.rileyAvatar}
+                  alt="Riley"
+                  className="w-14 h-14 rounded-2xl object-cover shrink-0"
+                />
+              </div>
+            )}
           </>
         )}
 
         {mode === 'achievements' && (
-          <div className="grid grid-cols-2 gap-3">
-            {TROPHY_CATALOGUE.map((tr) => (
-              <div
-                key={tr.id}
-                className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-2.5"
-              >
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${tr.color} text-white flex items-center justify-center mx-auto`}>
-                  <Trophy className="w-7 h-7" />
-                </div>
-                <div className="font-display font-bold text-sm">{tr.title}</div>
-                <div className="text-xs text-slate-500">{tr.subtitle}</div>
+          <div className="space-y-4">
+            <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <div className="font-display font-extrabold text-lg">Level {level}</div>
+                <div className="text-xs text-slate-500 tabular-nums">{state.xp.toLocaleString()} XP</div>
               </div>
-            ))}
+              <div className="flex-1 max-w-[160px] space-y-1">
+                <div className="text-[11px] text-right text-slate-500 tabular-nums">
+                  {200 - xpIntoLevel} XP to Level {level + 1}
+                </div>
+                <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#0056D2] rounded-full" style={{ width: `${(xpIntoLevel / 200) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Trophies / Achievements toggle tabs (PDF p.37) */}
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <button
+                onClick={() => setAchieveTab('trophies')}
+                className={`py-2 rounded-lg text-xs font-semibold ${
+                  achieveTab === 'trophies'
+                    ? 'bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300'
+                    : 'text-slate-500'
+                }`}
+              >
+                Trophies ({unlockedCount}/{trophyStates.length})
+              </button>
+              <button
+                onClick={() => setAchieveTab('achievements')}
+                className={`py-2 rounded-lg text-xs font-semibold ${
+                  achieveTab === 'achievements'
+                    ? 'bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-300'
+                    : 'text-slate-500'
+                }`}
+              >
+                Achievements
+              </button>
+            </div>
+
+            {achieveTab === 'trophies' ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  {trophyStates.map((tr) => (
+                    <div
+                      key={tr.id}
+                      className={`p-4 rounded-3xl bg-white dark:bg-slate-900 border text-center space-y-2.5 relative ${
+                        tr.unlocked
+                          ? 'border-sky-200 dark:border-sky-800'
+                          : 'border-slate-200 dark:border-slate-800 opacity-75'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-3 right-3 w-5 h-5 rounded-full flex items-center justify-center ${
+                          tr.unlocked
+                            ? 'bg-[#0056D2] text-white'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        {tr.unlocked ? <Check className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                      </span>
+                      <div
+                        className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto ${
+                          tr.unlocked
+                            ? `bg-gradient-to-br ${tr.color} text-white`
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        <Trophy className="w-7 h-7" />
+                      </div>
+                      <div className="font-display font-bold text-sm">{tr.title}</div>
+                      <div className="text-xs text-slate-500">{tr.subtitle}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {nextLockedTrophy && (
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#0056D2]">Next Trophy</div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                        Complete the quiz in <strong>{nextLockedTrophy.title}</strong> to unlock this trophy.
+                      </div>
+                    </div>
+                    <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center shrink-0">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2.5">
+                {achievementsList.map((a) => (
+                  <div
+                    key={a.title}
+                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">{a.title}</div>
+                      <div className="text-xs text-slate-500">{a.desc}</div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
+                        a.done
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                      }`}
+                    >
+                      {a.done ? 'Earned ✓' : 'In progress'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -717,15 +1181,28 @@ export const SettingsModal: React.FC = () => {
     setYearAndKeyStage,
     setAppIconTheme,
     toggleDarkMode,
-    resetAccountDemo,
+    syncAccountFromServer,
+    resetAccount,
   } = useRLStore();
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [restoreMsg, setRestoreMsg] = useState('');
+  const [syncingNow, setSyncingNow] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  const handleSyncNow = async () => {
+    setSyncingNow(true);
+    const ok = await syncAccountFromServer();
+    setSyncingNow(false);
+    setRestoreMsg(
+      ok
+        ? 'Account synced with learning.resourcefullearning.co.uk.'
+        : 'Sign in with your Resourceful Learning account to enable cloud sync.',
+    );
+  };
+
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
@@ -833,20 +1310,28 @@ export const SettingsModal: React.FC = () => {
 
         {/* Store Compliance & Account Safety (PDF p.47) */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-          <h2 className="font-display font-bold text-base">Privacy, Sync &amp; Purchases</h2>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-600 dark:text-slate-400">
-              Sync status: {state.syncConnectedEmail || 'Local synced session'}
+          <h2 className="font-display font-bold text-base">Account Sync &amp; Privacy</h2>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-600 dark:text-slate-400 truncate">
+              {state.syncConnectedEmail
+                ? `Signed in: ${state.syncConnectedEmail}`
+                : 'Device session (sign in during setup to sync)'}
             </span>
-            <span className="text-xs font-semibold text-emerald-600">Two-way ready</span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{state.authToken ? 'Connected' : 'Ready'}</span>
+            </span>
           </div>
           <div className="flex flex-wrap gap-2.5 pt-1">
-            <button
-              onClick={() => setRestoreMsg('Purchases & RL Premium entitlement restored.')}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
-            >
-              Restore Purchases
-            </button>
+            {state.authToken && (
+              <button
+                disabled={syncingNow}
+                onClick={handleSyncNow}
+                className="px-3.5 py-2 rounded-xl bg-[#0056D2] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {syncingNow ? 'Syncing...' : 'Sync Now'}
+              </button>
+            )}
             <a
               href="https://learning.resourcefullearning.co.uk/privacy-policy"
               target="_blank"
@@ -859,7 +1344,7 @@ export const SettingsModal: React.FC = () => {
               onClick={() => setShowDeleteConfirm(true)}
               className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold"
             >
-              Delete Account Data
+              Reset Session Data
             </button>
           </div>
           {restoreMsg && <p className="text-xs text-emerald-600 font-semibold">{restoreMsg}</p>}
@@ -868,7 +1353,7 @@ export const SettingsModal: React.FC = () => {
         {showDeleteConfirm && (
           <div className="p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 space-y-3">
             <div className="font-bold text-sm text-rose-900 dark:text-rose-200">
-              Reset local account &amp; progress?
+              Sign out and clear local progress?
             </div>
             <div className="flex gap-2">
               <button
@@ -878,7 +1363,7 @@ export const SettingsModal: React.FC = () => {
                 Cancel
               </button>
               <button
-                onClick={resetAccountDemo}
+                onClick={resetAccount}
                 className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold"
               >
                 Confirm Reset

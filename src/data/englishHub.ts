@@ -8,7 +8,7 @@ export const ENGLISH_TEXTS: EnglishTextItem[] = [
     category: 'shakespeare',
     categoryLabel: 'Shakespeare',
     summary: 'Ambition, guilt, fate and the corrupting pull of unchecked power in medieval Scotland.',
-    bannerImage: '/src/assets/images/macbeth_hero.png',
+    bannerImage: '/src/assets/images/eng_macbeth.png',
   },
   {
     slug: 'romeo-and-juliet',

@@ -11,13 +11,20 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { AppIconTheme, SubjectItem } from '../types/rl';
+import { apiUrl } from '../utils/api';
 
 export const RL_ASSETS = {
   appIcon: '/src/assets/images/rl_app_icon.png',
   globeLogo: '/src/assets/images/rl_globe_logo.png',
   rileyMascot: '/src/assets/images/riley_mascot.png',
   rileyAvatar: '/src/assets/images/riley_avatar.png',
-  macbethHero: '/src/assets/images/macbeth_hero.png',
+  macbethHero: '/src/assets/images/eng_macbeth.png',
+  engMacbeth: '/src/assets/images/eng_macbeth.png',
+  engRomeo: '/src/assets/images/eng_romeo.png',
+  engTempest: '/src/assets/images/eng_tempest.png',
+  engCarol: '/src/assets/images/eng_carol.png',
+  engPride: '/src/assets/images/eng_pride.png',
+  engInspector: '/src/assets/images/eng_inspector.png',
   buzzOffBanner: '/src/assets/images/buzz_off_banner.png',
   megamindBanner: '/src/assets/images/megamind_banner.png',
   wordShiftBanner: '/src/assets/images/word_shift_banner.png',
@@ -50,7 +57,7 @@ export const SafeAssetImage: React.FC<{
 }> = ({ src, alt, className = '', fallbackLabel }) => {
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (failed || !src) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0056D2] to-[#1D7AFC] text-white p-3 ${className}`}
@@ -98,11 +105,57 @@ export const SubjectIcon: React.FC<{
   }
 };
 
+export const SubjectArtworkBadge: React.FC<{
+  iconKey: SubjectItem['iconKey'];
+  imageUrl?: string;
+  accentBg: string;
+  accentText: string;
+  name: string;
+  boxClassName?: string;
+  iconClassName?: string;
+}> = ({
+  iconKey,
+  imageUrl,
+  accentBg,
+  accentText,
+  name,
+  boxClassName = 'w-11 h-11 rounded-2xl',
+  iconClassName = 'w-5 h-5',
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolvedSrc = imageUrl
+    ? imageUrl.startsWith('/api/')
+      ? apiUrl(imageUrl)
+      : imageUrl
+    : '';
+
+  if (resolvedSrc && !imgFailed) {
+    return (
+      <div className={`${boxClassName} ${accentBg} flex items-center justify-center shrink-0 overflow-hidden p-1.5`}>
+        <img
+          src={resolvedSrc}
+          alt={name}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${boxClassName} ${accentBg} ${accentText} flex items-center justify-center shrink-0`}>
+      <SubjectIcon iconKey={iconKey} className={iconClassName} />
+    </div>
+  );
+};
+
 export const BrandHeaderLockup: React.FC<{
   compact?: boolean;
   stacked?: boolean;
+  divider?: boolean;
   iconTheme?: AppIconTheme;
-}> = ({ compact = false, stacked = true, iconTheme }) => {
+}> = ({ compact = false, stacked = true, divider = false, iconTheme }) => {
   const iconSrc = iconTheme && RL_ASSETS.icons[iconTheme] ? RL_ASSETS.icons[iconTheme] : RL_ASSETS.globeLogo;
   const isTile = Boolean(iconTheme && iconTheme !== 'classic');
 
@@ -116,6 +169,9 @@ export const BrandHeaderLockup: React.FC<{
         }`}
         fallbackLabel="RL"
       />
+      {!compact && divider && (
+        <span className="h-6 w-px bg-slate-200 dark:bg-slate-700 shrink-0" aria-hidden="true" />
+      )}
       {!compact && (
         <div
           className={`font-display font-extrabold tracking-tight text-[#0D1B3E] dark:text-white ${

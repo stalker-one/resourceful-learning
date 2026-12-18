@@ -90,7 +90,7 @@ async function startServer() {
       return;
     }
     try {
-      const upstream = await fetch(`${RL_API_BASE}/api/auth/mobile/login`, {
+      const upstream = await fetch(`${RL_API_BASE}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "User-Agent": "ResourcefulLearningApp/1.0" },
         body: JSON.stringify({ email, password })
@@ -98,15 +98,134 @@ async function startServer() {
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
         res.status(upstream.status).json({
-          error: data.error || data.message || "Unable to sign in against Resourceful Learning server."
+          error: data.error || data.message || "Invalid email or password on Resourceful Learning."
+        });
+        return;
+      }
+      const setCookie = upstream.headers.get("set-cookie");
+      if (setCookie) {
+        res.setHeader("X-RL-Session", setCookie);
+      }
+      res.json(data);
+    } catch {
+      res.status(502).json({
+        error: "Unable to reach learning.resourcefullearning.co.uk. Please check your connection and try again."
+      });
+    }
+  });
+  app.post("/api/rl-proxy/register", async (req, res) => {
+    const { name, email, password, yearGroup, keyStage } = req.body ?? {};
+    if (!email || !password) {
+      res.status(400).json({ error: "Email and password are required." });
+      return;
+    }
+    try {
+      const upstream = await fetch(`${RL_API_BASE}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "ResourcefulLearningApp/1.0" },
+        body: JSON.stringify({ name, email, password, yearGroup, keyStage })
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        res.status(upstream.status).json({
+          error: data.error || data.message || "Unable to create account."
         });
         return;
       }
       res.json(data);
     } catch {
       res.status(502).json({
-        error: "Could not reach the live Resourceful Learning server from this sandbox. You can still explore with your synced student demo profile."
+        error: "Unable to reach learning.resourcefullearning.co.uk."
       });
+    }
+  });
+  app.get("/api/rl-proxy/me", async (req, res) => {
+    const authHeader = req.headers.authorization;
+    const cookieHeader = req.headers["x-rl-cookie"];
+    if (!authHeader && !cookieHeader) {
+      res.status(401).json({ error: "Not signed in." });
+      return;
+    }
+    const headers = {
+      "User-Agent": "ResourcefulLearningApp/1.0"
+    };
+    if (authHeader) headers.Authorization = authHeader;
+    if (cookieHeader) headers.Cookie = cookieHeader;
+    try {
+      const [meRes, summaryRes, plansRes] = await Promise.all([
+        fetch(`${RL_API_BASE}/api/auth/me`, { headers }),
+        fetch(`${RL_API_BASE}/api/skillquest/summary`, { headers }).catch(() => null),
+        fetch(`${RL_API_BASE}/api/learning/revision-plans`, { headers }).catch(() => null)
+      ]);
+      if (!meRes.ok) {
+        res.status(meRes.status).json({ error: "Session expired or unauthorized." });
+        return;
+      }
+      const user = await meRes.json().catch(() => null);
+      const summary = summaryRes && summaryRes.ok ? await summaryRes.json().catch(() => null) : null;
+      const revisionPlans = plansRes && plansRes.ok ? await plansRes.json().catch(() => null) : null;
+      res.json({ user, summary, revisionPlans });
+    } catch {
+      res.status(502).json({ error: "Unable to sync account from Resourceful Learning server." });
+    }
+  });
+  app.get("/api/rl-proxy/curriculum", async (_req, res) => {
+    try {
+      const [subjRes, ksRes, featRes] = await Promise.all([
+        fetch(`${RL_API_BASE}/api/skillquest/subjects`, {
+          headers: { "User-Agent": "ResourcefulLearningApp/1.0" }
+        }),
+        fetch(`${RL_API_BASE}/api/key-stages`, {
+          headers: { "User-Agent": "ResourcefulLearningApp/1.0" }
+        }),
+        fetch(`${RL_API_BASE}/api/features`, {
+          headers: { "User-Agent": "ResourcefulLearningApp/1.0" }
+        })
+      ]);
+      const subjJson = subjRes.ok ? await subjRes.json() : { subjects: [] };
+      const ksJson = ksRes.ok ? await ksRes.json() : [];
+      const featJson = featRes.ok ? await featRes.json() : { features: {} };
+      const subjects = (subjJson.subjects ?? []).map((s) => {
+        const rawImage = typeof s.imageUrl === "string" ? s.imageUrl : "";
+        const proxiedImage = rawImage ? `/api/rl-proxy/asset?path=${encodeURIComponent(rawImage)}` : "";
+        return {
+          ...s,
+          fullImageUrl: rawImage ? `${RL_API_BASE}${rawImage.startsWith("/") ? rawImage : `/${rawImage}`}` : "",
+          proxiedImageUrl: proxiedImage
+        };
+      });
+      res.json({
+        source: RL_API_BASE,
+        fetchedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        subjects,
+        keyStages: Array.isArray(ksJson) ? ksJson : [],
+        features: featJson.features ?? {}
+      });
+    } catch {
+      res.status(502).json({ error: "Could not load live curriculum from Resourceful Learning." });
+    }
+  });
+  app.get("/api/rl-proxy/asset", async (req, res) => {
+    const rawPath = typeof req.query.path === "string" ? req.query.path : "";
+    if (!rawPath || !rawPath.startsWith("/api/uploads/")) {
+      res.status(400).end();
+      return;
+    }
+    try {
+      const upstream = await fetch(`${RL_API_BASE}${rawPath}`, {
+        headers: { "User-Agent": "ResourcefulLearningApp/1.0" }
+      });
+      if (!upstream.ok) {
+        res.status(upstream.status).end();
+        return;
+      }
+      const contentType = upstream.headers.get("content-type") || "image/png";
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(buf);
+    } catch {
+      res.status(502).end();
     }
   });
   app.post("/api/riley/chat", async (req, res) => {

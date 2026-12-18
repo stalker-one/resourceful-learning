@@ -14,13 +14,13 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import { SUBJECTS, TOPICS } from '../data/curriculum';
+import { TOPICS } from '../data/curriculum';
 import { DAILY_5_QUESTIONS } from '../data/rewardsAndGames';
 import { useRLStore } from '../context/RLStoreContext';
-import { RL_ASSETS, SafeAssetImage, SubjectIcon } from './RLArtwork';
+import { RL_ASSETS, SafeAssetImage, SubjectArtworkBadge } from './RLArtwork';
 
 export const HomeDashboard: React.FC = () => {
-  const { state, setActiveTab, setOverlay } = useRLStore();
+  const { state, resolvedSubjects, setActiveTab, setOverlay } = useRLStore();
   const { profile, daily5CompletedIds, topicProgress, plannerTasks } = state;
   const ks = profile.keyStage;
   const isPrimary = ks === 'primary';
@@ -35,7 +35,7 @@ export const HomeDashboard: React.FC = () => {
   const doneStages = [prog.video, prog.slides, prog.practise, prog.quiz].filter(Boolean).length;
   const pct = Math.round((doneStages / 4) * 100);
 
-  const mySubjects = SUBJECTS.filter((s) => profile.subjects.includes(s.id));
+  const mySubjects = resolvedSubjects.filter((s) => profile.subjects.includes(s.id));
   const upcomingTasks = plannerTasks.filter((t) => !t.completed).slice(0, 2);
 
   const greetingText = isPrimary
@@ -231,7 +231,7 @@ export const HomeDashboard: React.FC = () => {
                 <div className="flex-1 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-[#0056D2] dark:bg-sky-400 rounded-full transition-all"
-                    style={{ width: `${Math.max(pct, 15)}%` }}
+                    style={{ width: `${pct}%` }}
                   />
                 </div>
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
@@ -361,9 +361,15 @@ export const HomeDashboard: React.FC = () => {
               }
               className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] transition-colors flex flex-col items-center justify-center text-center gap-2 min-h-[92px] min-w-0"
             >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${subj.accentBg} ${subj.accentText}`}>
-                <SubjectIcon iconKey={subj.iconKey} className="w-5 h-5" />
-              </div>
+              <SubjectArtworkBadge
+                iconKey={subj.iconKey}
+                imageUrl={subj.imageUrl}
+                accentBg={subj.accentBg}
+                accentText={subj.accentText}
+                name={subj.name}
+                boxClassName="w-11 h-11 rounded-xl"
+                iconClassName="w-5 h-5"
+              />
               <span className="text-xs font-semibold text-[#0D1B3E] dark:text-white truncate max-w-full">
                 {subj.name}
               </span>
@@ -399,32 +405,52 @@ export const HomeDashboard: React.FC = () => {
         </div>
         <div className="grid grid-cols-3 gap-2">
           <button
-            onClick={() => setOverlay({ type: 'tool', toolId: 'test-me' })}
+            onClick={() =>
+              isPrimary
+                ? setOverlay({ type: 'lesson', topicId: 'adding-fractions', stage: 'practise' })
+                : setOverlay({ type: 'tool', toolId: 'test-me' })
+            }
             className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex flex-col items-center justify-center text-center gap-1.5 min-h-[88px] min-w-0"
           >
-            <Zap className="w-5 h-5 text-violet-600 dark:text-violet-400 shrink-0" />
+            {isPrimary ? (
+              <Sparkles className="w-5 h-5 text-violet-600 dark:text-violet-400 shrink-0" />
+            ) : (
+              <Zap className="w-5 h-5 text-violet-600 dark:text-violet-400 shrink-0" />
+            )}
             <span className="text-[11px] font-semibold text-[#0D1B3E] dark:text-white leading-tight">
-              Test Me in 5
+              {isPrimary ? 'Flashcards' : 'Test Me in 5'}
             </span>
           </button>
           <button
             onClick={() =>
-              setOverlay({ type: 'lesson', topicId: 'plant-organisation', stage: 'practise' })
+              isPrimary
+                ? setOverlay({ type: 'tool', toolId: 'roulette' })
+                : setOverlay({ type: 'lesson', topicId: 'plant-organisation', stage: 'practise' })
             }
             className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex flex-col items-center justify-center text-center gap-1.5 min-h-[88px] min-w-0"
           >
-            <Sparkles className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
+            {isPrimary ? (
+              <Shuffle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+            ) : (
+              <Sparkles className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
+            )}
             <span className="text-[11px] font-semibold text-[#0D1B3E] dark:text-white leading-tight">
-              Flashcards
+              {isPrimary ? 'Revision Roulette' : 'Flashcards'}
             </span>
           </button>
           <button
-            onClick={() => setOverlay({ type: 'tool', toolId: 'roulette' })}
+            onClick={() =>
+              setOverlay({ type: 'tool', toolId: isPrimary ? 'exam-plan' : 'roulette' })
+            }
             className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] flex flex-col items-center justify-center text-center gap-1.5 min-h-[88px] min-w-0"
           >
-            <Shuffle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+            {isPrimary ? (
+              <Calendar className="w-5 h-5 text-[#0056D2] dark:text-sky-400 shrink-0" />
+            ) : (
+              <Shuffle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+            )}
             <span className="text-[11px] font-semibold text-[#0D1B3E] dark:text-white leading-tight">
-              Revision Roulette
+              {isPrimary ? 'My Exam Plan' : 'Revision Roulette'}
             </span>
           </button>
         </div>
@@ -501,6 +527,16 @@ export const HomeDashboard: React.FC = () => {
           </div>
           <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 mr-1" />
         </button>
+      )}
+
+      {/* Primary KS1/2 Soft Green Grass Footer matching PDF p.13 */}
+      {isPrimary && (
+        <div className="pt-2 -mx-3.5 sm:-mx-4 overflow-hidden pointer-events-none">
+          <svg viewBox="0 0 430 48" className="w-full h-10 opacity-90 dark:opacity-30" preserveAspectRatio="none">
+            <path d="M0,32 Q95,4 215,24 T430,18 L430,48 L0,48 Z" fill="#86EFAC" />
+            <path d="M0,38 Q130,18 260,34 T430,28 L430,48 L0,48 Z" fill="#4ADE80" />
+          </svg>
+        </div>
       )}
     </div>
   );

@@ -168,7 +168,7 @@ export const AskRileyView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-134px)] w-full min-w-0 overflow-x-hidden pb-1">
+    <div className="flex flex-col h-[calc(100dvh-134px)] min-h-[420px] w-full min-w-0 pb-1">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -218,7 +218,7 @@ export const AskRileyView: React.FC = () => {
       </div>
 
       {/* Chat Body */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden py-4 space-y-4 no-scrollbar">
+      <div className="flex-1 touch-scroll py-4 space-y-4">
         {state.rileyMessages.length === 0 ? (
           <div className="py-1 space-y-4">
             <div className="flex flex-col items-center text-center gap-2.5 p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -502,7 +502,7 @@ export const AskRileyView: React.FC = () => {
       {/* Personality Preferences Modal (PDF p.31) */}
       {showStyleModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="w-full max-w-md max-h-[85dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">
                 Riley Personality Preferences

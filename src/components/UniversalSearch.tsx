@@ -42,7 +42,8 @@ const EXTRA_SEARCH_HINTS = [
 ];
 
 export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQuery = '' }) => {
-  const { state, setOverlay, addRecentSearch, clearRecentSearches, askRileyWithPrompt } = useRLStore();
+  const { state, liveCurriculum, setOverlay, addRecentSearch, clearRecentSearches, askRileyWithPrompt } =
+    useRLStore();
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<FilterKind>('all');
 
@@ -69,9 +70,31 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
     );
   }, [q]);
 
+  const liveUnitMatches = useMemo(() => {
+    if (!q || !liveCurriculum.subjects.length) return [];
+    const results: Array<{ subjectName: string; unitName: string; prompt: string }> = [];
+    for (const subj of liveCurriculum.subjects) {
+      const unitNames = subj.unitObjs?.length
+        ? subj.unitObjs.map((u) => u.name)
+        : subj.units || [];
+      for (const unitName of unitNames) {
+        if (unitName.toLowerCase().includes(q) || subj.name.toLowerCase().includes(q)) {
+          results.push({
+            subjectName: subj.name,
+            unitName,
+            prompt: `Explain "${unitName}" in ${subj.name} for my ${state.profile.yearGroup} studies.`,
+          });
+        }
+        if (results.length >= 8) break;
+      }
+      if (results.length >= 8) break;
+    }
+    return results;
+  }, [q, liveCurriculum.subjects, state.profile.yearGroup]);
+
   // Typo-tolerant fallback suggestions when no exact matches
   const fuzzySuggestions = useMemo(() => {
-    if (!q || topicMatches.length > 0 || englishMatches.length > 0) return [];
+    if (!q || topicMatches.length > 0 || englishMatches.length > 0 || liveUnitMatches.length > 0) return [];
     const words = q.split(/\s+/);
     const pool = [
       ...TOPICS.map((t) => ({ label: t.title, sub: t.yearLabel, action: () => setOverlay({ type: 'topic', topicId: t.id }) })),
@@ -96,8 +119,8 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-4 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top Search Header */}
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -357,8 +380,37 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
               </div>
             )}
 
+            {/* Live Curriculum Units from learning.resourcefullearning.co.uk */}
+            {liveUnitMatches.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+                  Curriculum Units
+                </h4>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                  {liveUnitMatches.map((item, i) => (
+                    <button
+                      key={`${item.subjectName}-${item.unitName}-${i}`}
+                      onClick={() => {
+                        addRecentSearch(query);
+                        askRileyWithPrompt(item.prompt);
+                      }}
+                      className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">
+                          {item.unitName}
+                        </div>
+                        <div className="text-xs text-slate-500">{item.subjectName} · Live Curriculum</div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* No Exact Results Fallback (PDF p.14) */}
-            {topicMatches.length === 0 && englishMatches.length === 0 && (
+            {topicMatches.length === 0 && englishMatches.length === 0 && liveUnitMatches.length === 0 && (
               <div className="space-y-4">
                 <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col min-[360px]:flex-row items-start min-[360px]:items-center justify-between gap-4">
                   <div className="min-w-0 flex-1">

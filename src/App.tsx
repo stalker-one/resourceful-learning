@@ -45,56 +45,6 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ComponentType<{ 
   { id: 'profile', label: 'Profile', icon: User },
 ];
 
-const PWAInstallHeaderAction: React.FC = () => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
-
-  if (isInstalled) return null;
-
-  if (isInstallable) {
-    return (
-      <button
-        onClick={() => void install()}
-        className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0056D2] hover:bg-[#0046AD] text-white text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-      >
-        <Download className="w-3.5 h-3.5 shrink-0" />
-        <span className="hidden min-[360px]:inline">Install</span>
-      </button>
-    );
-  }
-
-  if (isIOS) {
-    return (
-      <>
-        <button
-          onClick={() => setShowIOSGuide(true)}
-          className="min-h-[36px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold whitespace-nowrap shrink-0"
-        >
-          Install
-        </button>
-        {showIOSGuide && (
-          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-            <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-base">Install Resourceful Learning</h3>
-                <button onClick={() => setShowIOSGuide(false)} aria-label="Close">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                1. Tap the <strong>Share</strong> icon in Safari.<br />
-                2. Tap <strong>Add to Home Screen</strong>.
-              </p>
-            </div>
-          </div>
-        )}
-      </>
-    );
-  }
-
-  return null;
-};
-
 const MainAppShell: React.FC = () => {
   const { state, activeTab, setActiveTab, overlay, setOverlay } = useRLStore();
   const isOnline = useOnlineStatus();
@@ -106,15 +56,14 @@ const MainAppShell: React.FC = () => {
   const pendingTaskCount = state.plannerTasks.filter((t) => !t.completed).length;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F6F9FE] sm:bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-hidden sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F6F9FE] sm:bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-[#F6F9FE] dark:bg-slate-950 text-[#0D1B3E] dark:text-slate-100 flex flex-col relative overflow-x-clip sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800">
         {/* Compact Sticky Mobile App Header matching PDF pages 10-15 */}
         <header className="sticky top-0 z-30 pt-safe bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
           <div className="h-14 px-3.5 sm:px-4 flex items-center justify-between gap-2">
             <BrandHeaderLockup iconTheme={state.profile.appIconTheme} />
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <PWAInstallHeaderAction />
               <button
                 onClick={() => setOverlay({ type: 'search' })}
                 aria-label="Universal Search"

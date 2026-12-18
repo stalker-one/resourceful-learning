@@ -15,10 +15,11 @@ import {
   Target,
   TrendingUp,
   Trophy,
+  User,
   Users,
   Zap,
 } from 'lucide-react';
-import { SUBJECTS, YEAR_OPTIONS } from '../data/curriculum';
+import { YEAR_OPTIONS } from '../data/curriculum';
 import { useRLStore } from '../context/RLStoreContext';
 import { apiUrl } from '../utils/api';
 import { BrandHeaderLockup, RL_ASSETS, SafeAssetImage } from './RLArtwork';
@@ -43,15 +44,16 @@ const DAILY_TIME_OPTIONS = [
 export const OnboardingFlow: React.FC = () => {
   const {
     state,
+    resolvedSubjects,
     setPhase,
     updateProfile,
     setYearAndKeyStage,
     toggleSubject,
-    setSyncConnectedEmail,
+    setAuthSession,
   } = useRLStore();
   const [step, setStep] = useState(1);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const [email, setEmail] = useState(state.profile.email);
+  const [email, setEmail] = useState(state.profile.email || '');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
@@ -72,20 +74,24 @@ export const OnboardingFlow: React.FC = () => {
       const res = await fetch(apiUrl('/api/rl-proxy/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoginError(data.error || 'Could not verify credentials.');
+        setLoginError(data.error || 'Invalid email or password.');
       } else {
-        setSyncConnectedEmail(email);
-        updateProfile({ email, name: email.split('@')[0] || 'Amaan' });
+        const userObj = (data.user || data.student || data) as Record<string, unknown>;
+        const token =
+          (typeof data.token === 'string' && data.token) ||
+          (typeof data.accessToken === 'string' && data.accessToken) ||
+          null;
+        setAuthSession({ email: email.trim(), token, user: userObj });
         setShowLoginModal(false);
         setPhase('onboarding');
         setStep(1);
       }
     } catch {
-      setLoginError('Unable to reach server right now. You can continue with your synced RL student profile.');
+      setLoginError('Unable to connect to Resourceful Learning right now. Please try again.');
     } finally {
       setLoggingIn(false);
     }
@@ -94,7 +100,7 @@ export const OnboardingFlow: React.FC = () => {
   // PDF Page 4: Splash Screen
   if (state.phase === 'splash') {
     return (
-      <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
         <div
           onClick={() => setPhase('welcome')}
           className="w-full sm:max-w-[430px] min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950 relative overflow-hidden p-6 cursor-pointer sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800"
@@ -127,15 +133,6 @@ export const OnboardingFlow: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-sky-200 dark:bg-slate-700" />
               <span className="w-2 h-2 rounded-full bg-sky-200 dark:bg-slate-700" />
             </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setPhase('welcome');
-              }}
-              className="mt-8 px-6 py-2.5 rounded-full bg-[#0056D2] text-white text-sm font-semibold hover:bg-[#0046AD] transition-colors min-h-[44px]"
-            >
-              Get started
-            </button>
           </div>
         </div>
       </div>
@@ -145,15 +142,12 @@ export const OnboardingFlow: React.FC = () => {
   // PDF Page 5: Welcome Screen
   if (state.phase === 'welcome') {
     return (
-      <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-        <div className="w-full sm:max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-hidden">
+      <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+        <div className="w-full sm:max-w-[430px] min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 flex flex-col justify-between overflow-x-clip">
           <div className="px-4 sm:px-5 pt-5 pb-4 flex-1 flex flex-col justify-between space-y-5">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <BrandHeaderLockup />
-                <span className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400">
-                  KS1–A-Level
-                </span>
+              <div className="flex items-center justify-center">
+                <BrandHeaderLockup divider />
               </div>
 
               <div className="mt-5 text-center px-1">
@@ -324,11 +318,12 @@ export const OnboardingFlow: React.FC = () => {
                 <button
                   onClick={() => {
                     setShowLoginModal(false);
-                    setPhase('app');
+                    setStep(1);
+                    setPhase('onboarding');
                   }}
                   className="w-full min-h-[44px] px-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[#0056D2] dark:text-sky-300 text-xs font-semibold hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors"
                 >
-                  Continue as {state.profile.name} · {state.profile.yearGroup}
+                  Continue without signing in
                 </button>
               </div>
             </div>
@@ -350,8 +345,8 @@ export const OnboardingFlow: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-200/75 dark:bg-slate-950 flex justify-center">
-      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-hidden">
+    <div className="min-h-screen w-full overflow-x-clip bg-slate-200/75 dark:bg-slate-950 flex justify-center">
+      <div className="w-full sm:max-w-[430px] min-w-0 min-h-screen bg-white dark:bg-slate-900 sm:shadow-2xl sm:border-x sm:border-slate-200/80 dark:sm:border-slate-800 p-4 sm:p-5 flex flex-col justify-between overflow-x-clip">
         <div className="min-w-0">
           {/* Top bar matching PDF p.6-8 */}
           <div className="flex items-center justify-between gap-2">
@@ -390,13 +385,21 @@ export const OnboardingFlow: React.FC = () => {
             </span>
           </div>
 
-          {/* Step 1: Welcome Back & Existing RL Sync (PDF p.6) */}
+          {/* Step 1: Account Sync & Personal Details (PDF p.6) */}
           {step === 1 && (
             <div className="mt-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white leading-tight">
-                    Welcome back, <span className="text-[#0056D2] dark:text-sky-400">{state.profile.name}!</span>
+                    {state.syncConnectedEmail ? (
+                      <>
+                        Welcome back, <span className="text-[#0056D2] dark:text-sky-400">{state.profile.name}!</span>
+                      </>
+                    ) : (
+                      <>
+                        Let’s set up your <span className="text-[#0056D2] dark:text-sky-400">space!</span>
+                      </>
+                    )}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
                     Your learning, now in your pocket.
@@ -410,6 +413,20 @@ export const OnboardingFlow: React.FC = () => {
               </div>
 
               <div className="space-y-3">
+                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+                  <User className="w-5 h-5 text-[#0056D2] shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Your Name</div>
+                    <input
+                      type="text"
+                      value={state.profile.name}
+                      onChange={(e) => updateProfile({ name: e.target.value })}
+                      placeholder="Enter your name"
+                      className="w-full font-semibold text-sm bg-transparent text-[#0D1B3E] dark:text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <GraduationCap className="w-5 h-5 text-[#0056D2] shrink-0" />
@@ -437,7 +454,7 @@ export const OnboardingFlow: React.FC = () => {
                     <span>Your subjects</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {SUBJECTS.map((subj) => {
+                    {resolvedSubjects.map((subj) => {
                       const active = state.profile.subjects.includes(subj.id);
                       return (
                         <button
@@ -461,10 +478,14 @@ export const OnboardingFlow: React.FC = () => {
                   <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
-                      {state.xp.toLocaleString()} XP · {state.streakCount} Day Streak
+                      {state.xp > 0
+                        ? `${state.xp.toLocaleString()} XP · ${state.streakCount} Day Streak`
+                        : 'Sync with Resourceful Learning'}
                     </div>
                     <div className="text-xs text-slate-600 dark:text-slate-400">
-                      Everything you’ve achieved on Resourceful Learning comes with you.
+                      {state.syncConnectedEmail
+                        ? `Connected to ${state.syncConnectedEmail}`
+                        : 'Everything you complete stays in sync across web & mobile.'}
                     </div>
                   </div>
                 </div>

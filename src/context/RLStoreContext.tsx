@@ -1,18 +1,21 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { YEAR_OPTIONS } from '../data/curriculum';
+import { SUBJECTS, YEAR_OPTIONS } from '../data/curriculum';
 import { DAILY_REWARDS_POOL } from '../data/rewardsAndGames';
 import type {
   AppIconTheme,
   AppTab,
   DailyRewardItem,
   KeyStageId,
+  LiveCurriculumState,
   PlannerTask,
   RileyMessage,
   RileyPersonalityId,
   SkillQuestStage,
   StudentProfile,
+  SubjectItem,
   TopicProgress,
 } from '../types/rl';
+import { apiUrl } from '../utils/api';
 
 export type AppEntryPhase = 'splash' | 'welcome' | 'onboarding' | 'app';
 
@@ -40,10 +43,13 @@ interface PersistedState {
   xp: number;
   streakCount: number;
   streakClaimedToday: boolean;
+  lastStreakDate: string | null;
   dailyRewardSeed: number;
+  daily5Date: string;
   daily5CompletedIds: string[];
   topicProgress: Record<string, TopicProgress>;
   awardedTransactions: string[];
+  activityLog: Record<string, number>;
   savedTopicIds: string[];
   recentSearches: string[];
   plannerTasks: PlannerTask[];
@@ -58,16 +64,30 @@ interface PersistedState {
     wordShiftMoves: number | null;
   };
   syncConnectedEmail: string | null;
+  authToken: string | null;
   lastSyncedAt: string;
 }
 
-const STORAGE_KEY = 'rl_mobile_app_state_v1';
+const STORAGE_KEY = 'rl_mobile_app_state_v2';
+const CURRICULUM_CACHE_KEY = 'rl_live_curriculum_cache_v1';
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+const INITIAL_CURRICULUM: LiveCurriculumState = {
+  loaded: false,
+  source: 'https://learning.resourcefullearning.co.uk',
+  subjects: [],
+  keyStages: [],
+  features: {},
+};
 
 const DEFAULT_STATE: PersistedState = {
-  phase: 'welcome',
+  phase: 'splash',
   profile: {
-    name: 'Amaan',
-    email: 'amaan@resourcefullearning.co.uk',
+    name: 'Student',
+    email: '',
     avatarId: 'riley-blue',
     yearGroup: 'Year 11',
     keyStage: 'gcse',
@@ -76,7 +96,7 @@ const DEFAULT_STATE: PersistedState = {
     dailyMinutesGoal: 10,
     rileyPersonality: 'balanced',
     appIconTheme: 'classic',
-    isPremium: true,
+    isPremium: false,
     reminders: {
       homework: true,
       dailyGoal: false,
@@ -84,99 +104,38 @@ const DEFAULT_STATE: PersistedState = {
       revision: false,
     },
   },
-  xp: 1250,
-  streakCount: 12,
+  xp: 0,
+  streakCount: 0,
   streakClaimedToday: false,
+  lastStreakDate: null,
   dailyRewardSeed: 0,
-  daily5CompletedIds: ['d5-1', 'd5-2', 'd5-3'],
-  topicProgress: {
-    'ordering-numbers': { video: true, slides: false, practise: false, quiz: false },
-    'energy-transfers': { video: true, slides: true, practise: true, practiseSource: 'worksheet', quiz: false },
-    'adding-fractions': { video: true, slides: true, practise: false, quiz: false },
-    'averages-range': { video: true, slides: false, practise: false, quiz: false },
-  },
-  awardedTransactions: ['stage:ordering-numbers:video', 'stage:energy-transfers:video', 'stage:energy-transfers:slides', 'stage:energy-transfers:practise'],
-  savedTopicIds: ['ordering-numbers', 'averages-range', 'plant-organisation'],
-  recentSearches: ['Quadratic equations', 'Macbeth quotes', 'Electricity'],
-  plannerTasks: [
-    {
-      id: 'pt-1',
-      title: 'Maths homework',
-      subject: 'Maths',
-      type: 'Homework',
-      date: '2026-12-17',
-      time: '16:00',
-      reminder: true,
-      notes: 'Complete simultaneous equations practice questions',
-      completed: false,
-    },
-    {
-      id: 'pt-2',
-      title: 'Revise cell structure',
-      subject: 'Biology',
-      type: 'Revision',
-      date: '2026-12-17',
-      time: '17:30',
-      reminder: true,
-      completed: false,
-    },
-    {
-      id: 'pt-3',
-      title: 'Complete English quiz',
-      subject: 'English',
-      type: 'Quiz',
-      date: '2026-12-17',
-      time: '18:00',
-      reminder: false,
-      completed: true,
-    },
-    {
-      id: 'pt-4',
-      title: 'Chemistry homework',
-      subject: 'Chemistry',
-      type: 'Homework',
-      date: '2026-12-18',
-      time: '16:30',
-      reminder: true,
-      completed: false,
-    },
-    {
-      id: 'pt-5',
-      title: 'Physics revision',
-      subject: 'Physics',
-      type: 'Revision',
-      date: '2026-12-19',
-      time: '15:00',
-      reminder: false,
-      completed: false,
-    },
-    {
-      id: 'pt-6',
-      title: 'Maths mock exam',
-      subject: 'Maths',
-      type: 'Exam',
-      date: '2026-12-21',
-      time: '09:00',
-      reminder: true,
-      completed: false,
-    },
-  ],
-  englishSavedQuotes: ['vaulting-ambition'],
-  englishLearnedQuotes: ['fair-is-foul'],
-  englishCompletedSections: ['plot', 'characters'],
+  daily5Date: todayIso(),
+  daily5CompletedIds: [],
+  topicProgress: {},
+  awardedTransactions: [],
+  activityLog: {},
+  savedTopicIds: [],
+  recentSearches: [],
+  plannerTasks: [],
+  englishSavedQuotes: [],
+  englishLearnedQuotes: [],
+  englishCompletedSections: [],
   rileyMessages: [],
   darkMode: false,
   bestScores: {
-    megamind: 140,
-    buzzOff: 180,
-    wordShiftMoves: 4,
+    megamind: 0,
+    buzzOff: 0,
+    wordShiftMoves: null,
   },
   syncConnectedEmail: null,
-  lastSyncedAt: new Date().toISOString(),
+  authToken: null,
+  lastSyncedAt: '',
 };
 
 interface RLStoreContextValue {
   state: PersistedState;
+  liveCurriculum: LiveCurriculumState;
+  resolvedSubjects: SubjectItem[];
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
   overlay: ActiveOverlay;
@@ -214,10 +173,29 @@ interface RLStoreContextValue {
   toggleDarkMode: () => void;
   updateBestScore: (game: 'megamind' | 'buzzOff' | 'wordShiftMoves', score: number) => void;
   setSyncConnectedEmail: (email: string | null) => void;
-  resetAccountDemo: () => void;
+  setAuthSession: (payload: { email: string; token?: string | null; user?: Record<string, unknown> }) => void;
+  syncAccountFromServer: () => Promise<boolean>;
+  resetAccount: () => void;
 }
 
 const RLStoreContext = createContext<RLStoreContextValue | null>(null);
+
+function normalizeYearFromServer(rawYear: unknown, rawKeyStage: unknown): { yearGroup: string; keyStage: KeyStageId } {
+  const yearStr = typeof rawYear === 'string' ? rawYear.trim() : '';
+  const ksStr = typeof rawKeyStage === 'string' ? rawKeyStage.toLowerCase() : '';
+  const matched = YEAR_OPTIONS.find(
+    (y) => y.label.toLowerCase() === yearStr.toLowerCase() || yearStr.toLowerCase().includes(y.label.toLowerCase()),
+  );
+  if (matched) return { yearGroup: matched.label, keyStage: matched.keyStage };
+  if (ksStr.includes('1') || ksStr.includes('2') || ksStr.includes('primary')) {
+    return { yearGroup: yearStr || 'Year 5', keyStage: 'primary' };
+  }
+  if (ksStr.includes('3')) return { yearGroup: yearStr || 'Year 8', keyStage: 'ks3' };
+  if (ksStr.includes('a-level') || ksStr.includes('alevel') || ksStr.includes('5')) {
+    return { yearGroup: yearStr || 'Year 12', keyStage: 'alevel' };
+  }
+  return { yearGroup: yearStr || 'Year 11', keyStage: 'gcse' };
+}
 
 export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => {
@@ -225,18 +203,68 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<PersistedState>;
-        return { ...DEFAULT_STATE, ...parsed, profile: { ...DEFAULT_STATE.profile, ...parsed.profile } };
+        const today = todayIso();
+        const sameDay5 = parsed.daily5Date === today;
+        const claimedToday = parsed.lastStreakDate === today;
+        return {
+          ...DEFAULT_STATE,
+          ...parsed,
+          daily5Date: today,
+          daily5CompletedIds: sameDay5 ? parsed.daily5CompletedIds ?? [] : [],
+          streakClaimedToday: claimedToday,
+          profile: { ...DEFAULT_STATE.profile, ...parsed.profile },
+        };
       }
     } catch {
-      // Fallback to default state
+      // Fallback to clean initial state
     }
     return DEFAULT_STATE;
+  });
+
+  const [liveCurriculum, setLiveCurriculum] = useState<LiveCurriculumState>(() => {
+    try {
+      const cached = localStorage.getItem(CURRICULUM_CACHE_KEY);
+      if (cached) return JSON.parse(cached) as LiveCurriculumState;
+    } catch {
+      // Ignore cache error
+    }
+    return INITIAL_CURRICULUM;
   });
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [overlay, setOverlay] = useState<ActiveOverlay>({ type: 'none' });
   const [dailyRewardModal, setDailyRewardModal] = useState<DailyRewardItem | null>(null);
   const [queuedRileyPrompt, setQueuedRileyPrompt] = useState<string | null>(null);
+
+  // Hydrate real subjects, units, key stages, and features from learning.resourcefullearning.co.uk
+  useEffect(() => {
+    let cancelled = false;
+    fetch(apiUrl('/api/rl-proxy/curriculum'))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || cancelled || !Array.isArray(data.subjects)) return;
+        const next: LiveCurriculumState = {
+          loaded: true,
+          source: data.source || 'https://learning.resourcefullearning.co.uk',
+          fetchedAt: data.fetchedAt || new Date().toISOString(),
+          subjects: data.subjects,
+          keyStages: data.keyStages || [],
+          features: data.features || {},
+        };
+        setLiveCurriculum(next);
+        try {
+          localStorage.setItem(CURRICULUM_CACHE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore quota error
+        }
+      })
+      .catch(() => {
+        // Keep cached curriculum when offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -254,6 +282,21 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       root.classList.remove('dark');
     }
   }, [state.darkMode]);
+
+  // Merge live backend subject artwork URLs & counts onto local interactive curriculum subjects
+  const resolvedSubjects = useMemo<SubjectItem[]>(() => {
+    const liveMap = new Map(liveCurriculum.subjects.map((s) => [s.key.toLowerCase(), s]));
+    return SUBJECTS.map((subj) => {
+      const liveMatch =
+        liveMap.get(subj.id.toLowerCase()) ||
+        (subj.id === 'maths' ? liveMap.get('math') : undefined);
+      const imgUrl = liveMatch?.proxiedImageUrl || liveMatch?.fullImageUrl;
+      return {
+        ...subj,
+        ...(imgUrl ? { imageUrl: imgUrl } : {}),
+      };
+    });
+  }, [liveCurriculum.subjects]);
 
   const setPhase = (phase: AppEntryPhase) => setState((s) => ({ ...s, phase }));
 
@@ -297,6 +340,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   ) => {
     const txKey = `stage:${topicId}:${stage}`;
     let xpAwarded = 0;
+    const day = todayIso();
     setState((s) => {
       const prevProg = s.topicProgress[topicId] ?? {
         video: false,
@@ -311,6 +355,10 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ...s,
         xp: s.xp + bonus,
         awardedTransactions: alreadyRewarded ? s.awardedTransactions : [...s.awardedTransactions, txKey],
+        activityLog: {
+          ...s.activityLog,
+          [day]: (s.activityLog[day] ?? 0) + 1,
+        },
         topicProgress: {
           ...s.topicProgress,
           [topicId]: {
@@ -328,6 +376,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const awardUniqueXp = (txKey: string, amount: number) => {
     let granted = false;
+    const day = todayIso();
     setState((s) => {
       if (s.awardedTransactions.includes(txKey)) return s;
       granted = true;
@@ -335,6 +384,10 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ...s,
         xp: s.xp + amount,
         awardedTransactions: [...s.awardedTransactions, txKey],
+        activityLog: {
+          ...s.activityLog,
+          [day]: (s.activityLog[day] ?? 0) + 1,
+        },
         lastSyncedAt: new Date().toISOString(),
       };
     });
@@ -362,18 +415,23 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const claimDailyStreakOrReward = () => {
     const reward = DAILY_REWARDS_POOL[state.dailyRewardSeed % DAILY_REWARDS_POOL.length];
+    const day = todayIso();
     setState((s) => {
-      const todayTx = `daily-streak:${new Date().toISOString().slice(0, 10)}`;
-      const firstClaim = !s.streakClaimedToday;
+      const todayTx = `daily-streak:${day}`;
+      const firstClaim = s.lastStreakDate !== day;
       const xpTx = `${todayTx}:xp`;
       const addXp = reward.xpBonus && !s.awardedTransactions.includes(xpTx) ? reward.xpBonus : 0;
       return {
         ...s,
         streakClaimedToday: true,
+        lastStreakDate: day,
         streakCount: firstClaim ? s.streakCount + 1 : s.streakCount,
         dailyRewardSeed: (s.dailyRewardSeed + 1) % DAILY_REWARDS_POOL.length,
         xp: s.xp + addXp,
         awardedTransactions: addXp ? [...s.awardedTransactions, xpTx] : s.awardedTransactions,
+        activityLog: firstClaim
+          ? { ...s.activityLog, [day]: (s.activityLog[day] ?? 0) + 1 }
+          : s.activityLog,
         lastSyncedAt: new Date().toISOString(),
       };
     });
@@ -384,14 +442,17 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const markDaily5QuestionDone = (qId: string) =>
     setState((s) => {
+      const day = todayIso();
       if (s.daily5CompletedIds.includes(qId)) return s;
-      const txKey = `daily5:${new Date().toISOString().slice(0, 10)}:${qId}`;
+      const txKey = `daily5:${day}:${qId}`;
       const bonus = s.awardedTransactions.includes(txKey) ? 0 : 10;
       return {
         ...s,
+        daily5Date: day,
         daily5CompletedIds: [...s.daily5CompletedIds, qId],
         xp: s.xp + bonus,
         awardedTransactions: bonus ? [...s.awardedTransactions, txKey] : s.awardedTransactions,
+        activityLog: { ...s.activityLog, [day]: (s.activityLog[day] ?? 0) + 1 },
       };
     });
 
@@ -435,12 +496,15 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
 
   const markEnglishSectionCompleted = (key: string) =>
-    setState((s) => ({
-      ...s,
-      englishCompletedSections: s.englishCompletedSections.includes(key)
-        ? s.englishCompletedSections
-        : [...s.englishCompletedSections, key],
-    }));
+    setState((s) => {
+      const day = todayIso();
+      if (s.englishCompletedSections.includes(key)) return s;
+      return {
+        ...s,
+        englishCompletedSections: [...s.englishCompletedSections, key],
+        activityLog: { ...s.activityLog, [day]: (s.activityLog[day] ?? 0) + 1 },
+      };
+    });
 
   const pushRileyMessages = (msgs: RileyMessage[]) =>
     setState((s) => ({
@@ -478,7 +542,83 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const setSyncConnectedEmail = (email: string | null) =>
     setState((s) => ({ ...s, syncConnectedEmail: email, lastSyncedAt: new Date().toISOString() }));
 
-  const resetAccountDemo = () => {
+  const setAuthSession = ({
+    email,
+    token,
+    user,
+  }: {
+    email: string;
+    token?: string | null;
+    user?: Record<string, unknown>;
+  }) => {
+    setState((s) => {
+      const serverName =
+        (typeof user?.name === 'string' && user.name.trim()) ||
+        (typeof user?.firstName === 'string' &&
+          `${user.firstName}${typeof user?.lastName === 'string' ? ` ${user.lastName}` : ''}`.trim()) ||
+        (typeof user?.username === 'string' && user.username.trim()) ||
+        email.split('@')[0] ||
+        s.profile.name;
+
+      const normalized = normalizeYearFromServer(user?.yearGroup ?? user?.grade, user?.keyStage);
+      const serverXp = typeof user?.xp === 'number' ? user.xp : s.xp;
+      const serverStreak = typeof user?.streak === 'number' ? user.streak : s.streakCount;
+      const serverPlan = typeof user?.plan === 'string' ? user.plan.toLowerCase() : '';
+      const hasPremium = Boolean(
+        user?.isPremium ||
+          (serverPlan && serverPlan !== 'free' && serverPlan !== 'none'),
+      );
+
+      return {
+        ...s,
+        syncConnectedEmail: email,
+        authToken: token ?? s.authToken,
+        xp: Math.max(s.xp, serverXp),
+        streakCount: Math.max(s.streakCount, serverStreak),
+        profile: {
+          ...s.profile,
+          name: serverName,
+          email,
+          yearGroup: user?.yearGroup || user?.grade || user?.keyStage ? normalized.yearGroup : s.profile.yearGroup,
+          keyStage: user?.yearGroup || user?.grade || user?.keyStage ? normalized.keyStage : s.profile.keyStage,
+          isPremium: hasPremium || s.profile.isPremium,
+        },
+        lastSyncedAt: new Date().toISOString(),
+      };
+    });
+  };
+
+  const syncAccountFromServer = async (): Promise<boolean> => {
+    if (!state.authToken) return false;
+    try {
+      const res = await fetch(apiUrl('/api/rl-proxy/me'), {
+        headers: { Authorization: `Bearer ${state.authToken}` },
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as {
+        user?: Record<string, unknown>;
+        summary?: { totalXp?: number; streak?: number };
+      };
+      if (data.user) {
+        const email =
+          (typeof data.user.email === 'string' && data.user.email) || state.syncConnectedEmail || '';
+        setAuthSession({
+          email,
+          token: state.authToken,
+          user: {
+            ...data.user,
+            ...(typeof data.summary?.totalXp === 'number' ? { xp: data.summary.totalXp } : {}),
+            ...(typeof data.summary?.streak === 'number' ? { streak: data.summary.streak } : {}),
+          },
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const resetAccount = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(DEFAULT_STATE);
     setOverlay({ type: 'none' });
@@ -488,6 +628,8 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const value = useMemo(
     () => ({
       state,
+      liveCurriculum,
+      resolvedSubjects,
       activeTab,
       setActiveTab,
       overlay,
@@ -521,9 +663,11 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       toggleDarkMode,
       updateBestScore,
       setSyncConnectedEmail,
-      resetAccountDemo,
+      setAuthSession,
+      syncAccountFromServer,
+      resetAccount,
     }),
-    [state, activeTab, overlay, dailyRewardModal, queuedRileyPrompt],
+    [state, liveCurriculum, resolvedSubjects, activeTab, overlay, dailyRewardModal, queuedRileyPrompt],
   );
 
   return <RLStoreContext.Provider value={value}>{children}</RLStoreContext.Provider>;

@@ -93,7 +93,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
       <div className="px-4 py-4 space-y-5 pb-12">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-2">
@@ -384,7 +384,7 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
             {/* All Slides Drawer */}
             {showAllSlides && (
               <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-                <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-5 max-h-[80vh] overflow-y-auto space-y-4">
+                <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-5 max-h-[80vh] touch-scroll space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">
                       All Slides ({topic.slides.length})
@@ -827,8 +827,8 @@ export const Daily5Modal: React.FC = () => {
       : picked === q.answer;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-4">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-4 pb-12">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'none' })}

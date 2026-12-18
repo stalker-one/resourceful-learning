@@ -96,7 +96,9 @@ export const ExploreView: React.FC = () => {
                 </span>
                 <h2 className="font-display text-lg sm:text-xl font-extrabold mt-1">MegaMind</h2>
                 <p className="text-[11px] sm:text-xs text-sky-100 leading-snug">
-                  Beat your maths personal best ({state.bestScores.megamind} pts).
+                  {state.bestScores.megamind > 0
+                    ? `Beat your maths personal best (${state.bestScores.megamind} pts).`
+                    : 'Fast-paced maths challenge against the clock.'}
                 </p>
               </div>
               <button
@@ -159,14 +161,20 @@ export const ExploreView: React.FC = () => {
                 title: 'MegaMind',
                 desc: 'Beat your maths personal best.',
                 banner: RL_ASSETS.megamindBanner,
-                meta: `Best: ${state.bestScores.megamind} pts · Single & Multiplayer`,
+                meta:
+                  state.bestScores.megamind > 0
+                    ? `Best: ${state.bestScores.megamind} pts · Single & Multiplayer`
+                    : 'Single Player · Multiplayer',
               },
               {
                 id: 'buzz-off' as const,
                 title: 'Buzz Off',
                 desc: 'Put your spelling skills to the test.',
                 banner: RL_ASSETS.buzzOffBanner,
-                meta: `Best: ${state.bestScores.buzzOff} pts · Single & Multiplayer`,
+                meta:
+                  state.bestScores.buzzOff > 0
+                    ? `Best: ${state.bestScores.buzzOff} pts · Single & Multiplayer`
+                    : 'Single Player · Multiplayer',
               },
               {
                 id: 'word-shift' as const,
@@ -288,6 +296,40 @@ export const ExploreView: React.FC = () => {
                 </div>
               </button>
             ))}
+          </div>
+
+          {/* Coming soon Study Tools (PDF p.35) */}
+          <div className="space-y-2.5 pt-1">
+            <h3 className="font-display text-sm font-bold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <span>Coming soon</span>
+            </h3>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 opacity-85">
+                <div className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 inline-flex items-center gap-1">
+                  <Lock className="w-2.5 h-2.5" />
+                  <span>Coming soon</span>
+                </div>
+                <div className="font-display font-bold text-xs sm:text-sm text-[#0D1B3E] dark:text-white">
+                  Pocket Study Kit
+                </div>
+                <div className="text-[11px] text-slate-500 leading-snug">
+                  Key revision tools, all in one place.
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1 opacity-85">
+                <div className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 inline-flex items-center gap-1">
+                  <Lock className="w-2.5 h-2.5" />
+                  <span>Coming soon</span>
+                </div>
+                <div className="font-display font-bold text-xs sm:text-sm text-[#0D1B3E] dark:text-white">
+                  Story Dice
+                </div>
+                <div className="text-[11px] text-slate-500 leading-snug">
+                  Create fun and creative story ideas.
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="p-3.5 sm:p-4 rounded-2xl bg-[#0056D2] text-white flex items-center justify-between gap-3">
@@ -447,8 +489,8 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   };
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -752,8 +794,8 @@ export const StudyToolModal: React.FC<{ toolId: 'test-me' | 'roulette' | 'grade-
     totalMarks >= 200 ? 9 : totalMarks >= 172 ? 8 : totalMarks >= 145 ? 7 : totalMarks >= 115 ? 6 : totalMarks >= 88 ? 5 : 4;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'none' })}

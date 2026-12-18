@@ -58,7 +58,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const completedCount = state.englishCompletedSections.length;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
       <div className="px-4 py-5 space-y-5 pb-12">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-2">
@@ -250,6 +250,19 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                 );
               })}
             </div>
+
+            <button
+              onClick={() => setSection('analysis')}
+              className="w-full p-4 rounded-2xl bg-gradient-to-r from-[#2D1B69] to-[#5B21B6] text-white flex items-center justify-between gap-3 text-left"
+            >
+              <div>
+                <div className="font-display font-bold text-sm">Explore full study guide</div>
+                <div className="text-xs text-purple-200">
+                  Dive deeper into essay plans and Grade 9 exam paragraphs
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
           </div>
         )}
 

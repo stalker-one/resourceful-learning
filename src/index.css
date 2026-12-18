@@ -8,11 +8,22 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
-  html, body {
+  html {
     font-family: var(--font-sans);
-    overflow-x: hidden;
-    overscroll-behavior: none;
-    touch-action: manipulation;
+    height: auto;
+    overflow-x: clip;
+    touch-action: pan-y;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    min-height: 100%;
+    height: auto;
+    overflow-x: clip;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
     user-select: none;
@@ -36,6 +47,14 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.touch-scroll {
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
 }
 
 .no-scrollbar::-webkit-scrollbar {

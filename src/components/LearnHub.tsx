@@ -17,18 +17,18 @@ import {
   Target,
   Trophy,
 } from 'lucide-react';
-import { SUBJECTS, TOPICS, UNITS, YEAR_OPTIONS } from '../data/curriculum';
+import { TOPICS, UNITS, YEAR_OPTIONS } from '../data/curriculum';
 import { useRLStore } from '../context/RLStoreContext';
-import { RL_ASSETS, SafeAssetImage, SubjectIcon } from './RLArtwork';
+import { RL_ASSETS, SafeAssetImage, SubjectArtworkBadge } from './RLArtwork';
 
 export const LearnHub: React.FC = () => {
-  const { state, setYearAndKeyStage, setOverlay } = useRLStore();
+  const { state, liveCurriculum, resolvedSubjects, setYearAndKeyStage, setOverlay } = useRLStore();
   const [browseAllYears, setBrowseAllYears] = useState(false);
 
   const ks = state.profile.keyStage;
   const visibleSubjects = browseAllYears
-    ? SUBJECTS
-    : SUBJECTS.filter((s) => s.keyStages.includes(ks));
+    ? resolvedSubjects
+    : resolvedSubjects.filter((s) => s.keyStages.includes(ks));
 
   const continueTopic =
     TOPICS.find((t) => t.keyStages.includes(ks) && state.topicProgress[t.id] && !state.topicProgress[t.id].quiz) ||
@@ -104,7 +104,7 @@ export const LearnHub: React.FC = () => {
               </div>
               <div className="mt-2 flex items-center gap-2.5">
                 <div className="flex-1 h-2 bg-white/25 rounded-full overflow-hidden">
-                  <div className="h-full bg-white rounded-full" style={{ width: `${Math.max(cPct, 25)}%` }} />
+                  <div className="h-full bg-white rounded-full transition-all" style={{ width: `${cPct}%` }} />
                 </div>
                 <span className="text-[11px] font-semibold text-white tabular-nums shrink-0">
                   {cPct}%
@@ -136,6 +136,10 @@ export const LearnHub: React.FC = () => {
           {visibleSubjects.map((subj) => {
             const subjectTopics = TOPICS.filter((t) => t.subjectId === subj.id);
             const completedCount = subjectTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+            const liveSubj = liveCurriculum.subjects.find(
+              (ls) => ls.key.toLowerCase() === subj.id.toLowerCase() || (subj.id === 'maths' && ls.key === 'math'),
+            );
+            const liveUnitCount = liveSubj?.unitObjs?.length || liveSubj?.units?.length || 0;
 
             return (
               <button
@@ -148,9 +152,15 @@ export const LearnHub: React.FC = () => {
                 className="p-3.5 sm:p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#0056D2] transition-colors flex flex-col justify-between gap-3 text-left shadow-xs min-w-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${subj.accentBg} ${subj.accentText}`}>
-                    <SubjectIcon iconKey={subj.iconKey} className="w-5 h-5" />
-                  </div>
+                  <SubjectArtworkBadge
+                    iconKey={subj.iconKey}
+                    imageUrl={subj.imageUrl}
+                    accentBg={subj.accentBg}
+                    accentText={subj.accentText}
+                    name={subj.name}
+                    boxClassName="w-11 h-11 rounded-2xl"
+                    iconClassName="w-5 h-5"
+                  />
                   <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </div>
                 <div className="min-w-0">
@@ -158,7 +168,7 @@ export const LearnHub: React.FC = () => {
                     {subj.name}
                   </div>
                   <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {subjectTopics.length} topics · {completedCount} done
+                    {liveUnitCount > 0 ? `${liveUnitCount} curriculum units` : `${subjectTopics.length} topics · ${completedCount} done`}
                   </div>
                 </div>
               </button>
@@ -208,21 +218,28 @@ export const LearnHub: React.FC = () => {
 };
 
 export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectId }) => {
-  const { state, setOverlay } = useRLStore();
+  const { state, liveCurriculum, resolvedSubjects, setOverlay } = useRLStore();
   const [searchTerm, setSearchTerm] = useState('');
-  const subject = SUBJECTS.find((s) => s.id === subjectId) || SUBJECTS[0];
+  const [showAllLiveUnits, setShowAllLiveUnits] = useState(false);
+  const subject = resolvedSubjects.find((s) => s.id === subjectId) || resolvedSubjects[0];
   const units = UNITS.filter(
     (u) =>
       u.subjectId === subject.id &&
       (u.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         u.description.toLowerCase().includes(searchTerm.toLowerCase())),
   );
+  const liveSubj = liveCurriculum.subjects.find(
+    (ls) => ls.key.toLowerCase() === subject.id.toLowerCase() || (subject.id === 'maths' && ls.key === 'math'),
+  );
+  const liveUnits = (liveSubj?.unitObjs ?? []).filter((u) =>
+    u.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
   const subjectTopics = TOPICS.filter((t) => t.subjectId === subject.id);
   const firstTopic = subjectTopics[0];
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setOverlay({ type: 'none' })}
@@ -257,9 +274,15 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
               {subject.shortDesc}
             </p>
           </div>
-          <div className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0 ${subject.accentBg} ${subject.accentText}`}>
-            <SubjectIcon iconKey={subject.iconKey} className="w-7 h-7 sm:w-8 sm:h-8" />
-          </div>
+          <SubjectArtworkBadge
+            iconKey={subject.iconKey}
+            imageUrl={subject.imageUrl}
+            accentBg={subject.accentBg}
+            accentText={subject.accentText}
+            name={subject.name}
+            boxClassName="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl"
+            iconClassName="w-7 h-7 sm:w-8 sm:h-8"
+          />
         </div>
 
         <div className="relative">
@@ -326,6 +349,43 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
             );
           })}
         </div>
+
+        {/* Live Curriculum Units synced from learning.resourcefullearning.co.uk */}
+        {liveUnits.length > 0 && (
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-[#0D1B3E] dark:text-white">
+                Full Curriculum Units ({liveUnits.length})
+              </h2>
+              {liveUnits.length > 10 && (
+                <button
+                  onClick={() => setShowAllLiveUnits(!showAllLiveUnits)}
+                  className="text-xs font-semibold text-[#0056D2] dark:text-sky-400"
+                >
+                  {showAllLiveUnits ? 'Show fewer' : 'Show all'}
+                </button>
+              )}
+            </div>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+              {(showAllLiveUnits ? liveUnits : liveUnits.slice(0, 10)).map((lu) => (
+                <button
+                  key={lu.id}
+                  onClick={() =>
+                    firstTopic
+                      ? setOverlay({ type: 'topic', topicId: firstTopic.id })
+                      : setOverlay({ type: 'search', initialQuery: lu.name })
+                  }
+                  className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                >
+                  <span className="text-xs sm:text-sm font-medium text-[#0D1B3E] dark:text-slate-200 truncate">
+                    {lu.name}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -339,8 +399,8 @@ export const UnitTopicsModal: React.FC<{ unitId: string }> = ({ unitId }) => {
   const pct = unitTopics.length ? Math.round((completedCount / unitTopics.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <button
             onClick={() => setOverlay({ type: 'subject', subjectId: unit.subjectId })}
@@ -506,8 +566,8 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
   ];
 
   return (
-    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 overflow-y-auto overflow-x-hidden sm:shadow-2xl">
-      <div className="px-4 py-5 space-y-5">
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll sm:shadow-2xl">
+      <div className="px-4 py-5 space-y-5 pb-12">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2">
           <button
@@ -548,7 +608,7 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
           </div>
         </div>
 
-        {/* Skills Quest 4-Stage List */}
+        {/* Skills Quest 4-Stage List with left vertical stepper matching PDF p.18 */}
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -556,60 +616,78 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
                 Skills Quest
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Complete all 4 stages in sync across website &amp; app.
+                Complete the steps in order to master this topic.
               </p>
             </div>
-            <button
-              onClick={() => completeTopicStage(topic.id, 'practise', { source: 'worksheet', xpAmount: 25 })}
-              className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400 inline-flex items-center gap-1 hover:underline shrink-0 whitespace-nowrap"
-              title="Simulate completing the Website Worksheet for Stage 3"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Sync Worksheet</span>
-            </button>
+            {state.syncConnectedEmail && (
+              <button
+                onClick={() => completeTopicStage(topic.id, 'practise', { source: 'worksheet', xpAmount: 25 })}
+                className="text-[11px] font-semibold text-[#0056D2] dark:text-sky-400 inline-flex items-center gap-1 hover:underline shrink-0 whitespace-nowrap"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Sync Worksheet</span>
+              </button>
+            )}
           </div>
 
-          <div className="space-y-3">
-            {stages.map((st) => (
-              <button
-                key={st.key}
-                onClick={() => setOverlay({ type: 'lesson', topicId: topic.id, stage: st.key })}
-                className={`w-full p-4 rounded-2xl border flex items-center justify-between gap-4 text-left transition-colors ${
-                  st.done
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#0056D2]'
-                }`}
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+          <div className="relative space-y-3">
+            {stages.map((st, idx) => (
+              <div key={st.key} className="flex items-stretch gap-2.5">
+                {/* Left Vertical Stepper Track (PDF p.18) */}
+                <div className="flex flex-col items-center pt-5 shrink-0">
+                  <span
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
                       st.done
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-400'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-[#0056D2] text-white'
                     }`}
                   >
-                    {st.done ? <Check className="w-5 h-5" /> : <st.icon className="w-5 h-5" />}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      Step {st.step}
-                    </div>
-                    <div className="font-bold text-sm sm:text-base text-[#0D1B3E] dark:text-white">
-                      {st.title}
-                    </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400 truncate">{st.sub}</div>
-                  </div>
+                    {st.done ? <Check className="w-3.5 h-3.5" /> : st.step}
+                  </span>
+                  {idx < stages.length - 1 && (
+                    <span className="w-0.5 flex-1 bg-slate-200 dark:bg-slate-800 mt-1" />
+                  )}
                 </div>
-                <span
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+
+                <button
+                  onClick={() => setOverlay({ type: 'lesson', topicId: topic.id, stage: st.key })}
+                  className={`flex-1 min-w-0 p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
                     st.done
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
-                      : 'bg-[#0056D2] text-white'
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#0056D2]'
                   }`}
                 >
-                  {st.done ? 'Completed' : 'Start →'}
-                </span>
-              </button>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        st.done
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-sky-50 dark:bg-sky-950/60 text-[#0056D2] dark:text-sky-400'
+                      }`}
+                    >
+                      {st.done ? <Check className="w-5 h-5" /> : <st.icon className="w-5 h-5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Step {st.step}
+                      </div>
+                      <div className="font-bold text-sm text-[#0D1B3E] dark:text-white truncate">
+                        {st.title}
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{st.sub}</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      st.done
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                        : 'bg-[#0056D2] text-white'
+                    }`}
+                  >
+                    {st.done ? 'Completed' : 'Start →'}
+                  </span>
+                </button>
+              </div>
             ))}
           </div>
         </div>
@@ -618,7 +696,7 @@ export const TopicSkillsQuestModal: React.FC<{ topicId: string }> = ({ topicId }
         <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center gap-3.5">
           <Trophy className="w-8 h-8 text-amber-500 shrink-0" />
           <div className="text-xs text-slate-700 dark:text-slate-300">
-            Complete all 4 steps to finish this topic, earn <strong>+{topic.xpReward} XP</strong> without duplicates, and move closer to your unit trophy.
+            Complete all 4 steps to finish this topic, earn <strong>+{topic.xpReward} XP</strong>, and unlock your unit trophy.
           </div>
         </div>
       </div>
