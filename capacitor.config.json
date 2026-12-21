@@ -7,7 +7,9 @@
     "iosScheme": "https",
     "allowNavigation": [
       "learning.resourcefullearning.co.uk",
-      "*.resourcefullearning.co.uk"
+      "*.resourcefullearning.co.uk",
+      "smartspsgames.co.uk",
+      "*.smartspsgames.co.uk"
     ]
   },
   "plugins": {

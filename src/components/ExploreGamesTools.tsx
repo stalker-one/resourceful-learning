@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ExternalLink,
   Gamepad2,
   Lock,
+  Maximize2,
+  RotateCcw,
   Shuffle,
   Trophy,
   Users,
@@ -15,6 +18,8 @@ import { TOPICS } from '../data/curriculum';
 import { BUZZ_OFF_WORDS, DAILY_5_QUESTIONS, WORD_SHIFT_PUZZLES } from '../data/rewardsAndGames';
 import { useRLStore } from '../context/RLStoreContext';
 import { RL_ASSETS, SafeAssetImage } from './RLArtwork';
+
+export const MEGAMIND_GAME_URL = 'https://smartspsgames.co.uk/megamind/';
 
 type ExploreTab = 'all' | 'games' | 'tools';
 
@@ -96,9 +101,7 @@ export const ExploreView: React.FC = () => {
                 </span>
                 <h2 className="font-display text-lg sm:text-xl font-extrabold mt-1">MegaMind</h2>
                 <p className="text-[11px] sm:text-xs text-sky-100 leading-snug">
-                  {state.bestScores.megamind > 0
-                    ? `Beat your maths personal best (${state.bestScores.megamind} pts).`
-                    : 'Fast-paced maths challenge against the clock.'}
+                  Play the live MegaMind maths game right inside the app.
                 </p>
               </div>
               <button
@@ -161,10 +164,7 @@ export const ExploreView: React.FC = () => {
                 title: 'MegaMind',
                 desc: 'Beat your maths personal best.',
                 banner: RL_ASSETS.megamindBanner,
-                meta:
-                  state.bestScores.megamind > 0
-                    ? `Best: ${state.bestScores.megamind} pts · Single & Multiplayer`
-                    : 'Single Player · Multiplayer',
+                meta: 'Live Game · Single & Multiplayer',
               },
               {
                 id: 'buzz-off' as const,
@@ -433,18 +433,16 @@ export const ExploreView: React.FC = () => {
 export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word-shift' }> = ({
   gameId,
 }) => {
-  const { state, setOverlay, awardUniqueXp, updateBestScore } = useRLStore();
+  const { setOverlay, awardUniqueXp, updateBestScore } = useRLStore();
 
   const [wordIdx, setWordIdx] = useState(0);
   const [spellingInput, setSpellingInput] = useState('');
   const [buzzScore, setBuzzScore] = useState(0);
   const [buzzFeedback, setBuzzFeedback] = useState('');
 
-  const [mmTime, setMmTime] = useState(45);
-  const [mmScore, setMmScore] = useState(0);
-  const [mmAns, setMmAns] = useState('');
-  const [mmDone, setMmDone] = useState(false);
-  const [mmQuestion, setMmQuestion] = useState(() => makeMathQ(state.profile.keyStage));
+  const [mmReloadKey, setMmReloadKey] = useState(0);
+  const [mmLoading, setMmLoading] = useState(true);
+  const mmContainerRef = useRef<HTMLDivElement>(null);
 
   const [puzzleIdx, setPuzzleIdx] = useState(0);
   const puzzle = WORD_SHIFT_PUZZLES[puzzleIdx];
@@ -453,31 +451,21 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   const [wsError, setWsError] = useState('');
   const [showHint, setShowHint] = useState(false);
 
-  function makeMathQ(ks: string) {
-    const max = ks === 'primary' ? 12 : ks === 'ks3' ? 20 : 30;
-    const a = Math.floor(Math.random() * max) + 2;
-    const b = Math.floor(Math.random() * 12) + 2;
-    const isMul = Math.random() > 0.45;
-    return isMul
-      ? { text: `${a} × ${b}`, ans: a * b }
-      : { text: `${a + 12} + ${b * 2}`, ans: a + 12 + b * 2 };
-  }
-
   useEffect(() => {
-    if (gameId !== 'megamind' || mmDone) return;
-    const timer = setInterval(() => {
-      setMmTime((t) => {
-        if (t <= 1) {
-          setMmDone(true);
-          updateBestScore('megamind', mmScore);
-          awardUniqueXp(`game:megamind:${new Date().toISOString().slice(0, 10)}`, 20);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [gameId, mmDone, mmScore]);
+    if (gameId !== 'megamind') return;
+    setMmLoading(true);
+    awardUniqueXp(`game:megamind:${new Date().toISOString().slice(0, 10)}`, 20);
+  }, [gameId]);
+
+  const handleFullscreen = () => {
+    const el = mmContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void el.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   const speakWord = (w: string) => {
     if ('speechSynthesis' in window) {
@@ -487,6 +475,91 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
       window.speechSynthesis.speak(u);
     }
   };
+
+  // Dedicated full-viewport live MegaMind player (https://smartspsgames.co.uk/megamind/)
+  if (gameId === 'megamind') {
+    return (
+      <div
+        ref={mmContainerRef}
+        className="fixed inset-0 z-50 bg-[#071636] flex flex-col pt-safe pb-safe"
+      >
+        <div className="px-3 py-2.5 bg-[#0A1F4D] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={() => setOverlay({ type: 'none' })}
+              aria-label="Back to app"
+              className="min-w-[40px] min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <div className="font-display font-bold text-sm sm:text-base text-white leading-tight truncate">
+                RL MegaMind
+              </div>
+              <div className="text-[10px] text-sky-200 truncate">
+                smartspsgames.co.uk/megamind
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                setMmLoading(true);
+                setMmReloadKey((k) => k + 1);
+              }}
+              aria-label="Reload game"
+              title="Reload game"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleFullscreen}
+              aria-label="Fullscreen"
+              title="Fullscreen"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+            <a
+              href={MEGAMIND_GAME_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open in browser"
+              title="Open in browser"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        <div className="relative flex-1 w-full bg-[#071636] overflow-hidden">
+          {mmLoading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#071636] text-white gap-3 pointer-events-none">
+              <SafeAssetImage
+                src={RL_ASSETS.megamindBanner}
+                alt="RL MegaMind"
+                className="w-40 h-24 rounded-2xl object-cover shadow-lg"
+              />
+              <div className="font-display font-bold text-base">Loading RL MegaMind...</div>
+              <div className="text-xs text-sky-200">Connecting to live game</div>
+            </div>
+          )}
+          <iframe
+            key={mmReloadKey}
+            src={MEGAMIND_GAME_URL}
+            title="RL MegaMind Game"
+            allow="autoplay; fullscreen; accelerometer; gyroscope; clipboard-write"
+            allowFullScreen
+            onLoad={() => setMmLoading(false)}
+            className="w-full h-full border-0 block bg-[#071636]"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
@@ -499,11 +572,7 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
             <ArrowLeft className="w-5 h-5" />
           </button>
           <span className="font-display font-bold text-base truncate px-2">
-            {gameId === 'buzz-off'
-              ? 'Buzz Off · Spelling Bee'
-              : gameId === 'megamind'
-              ? 'RL MegaMind'
-              : 'Word Shift'}
+            {gameId === 'buzz-off' ? 'Buzz Off · Spelling Bee' : 'Word Shift'}
           </span>
           <div className="w-10" />
         </div>
@@ -579,80 +648,6 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
                   Check Spelling
                 </button>
               </form>
-            </div>
-          </div>
-        )}
-
-        {/* MEGAMIND */}
-        {gameId === 'megamind' && (
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden text-center">
-            <SafeAssetImage src={RL_ASSETS.megamindBanner} alt="RL MegaMind" className="w-full h-32 object-cover" />
-            <div className="p-5 space-y-5">
-              {!mmDone ? (
-                <>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-num text-sm font-bold text-rose-600">
-                      {mmTime}s left
-                    </span>
-                    <span className="font-mono-num text-sm font-bold text-[#0056D2]">
-                      Score: {mmScore}
-                    </span>
-                  </div>
-                  <div className="py-5">
-                    <div className="text-xs text-slate-500 mb-2">Solve as fast as you can</div>
-                    <div className="font-display text-4xl font-extrabold text-[#0D1B3E] dark:text-white font-mono-num">
-                      {mmQuestion.text}
-                    </div>
-                  </div>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (Number(mmAns.trim()) === mmQuestion.ans) {
-                        setMmScore((s) => s + 20);
-                        setMmQuestion(makeMathQ(state.profile.keyStage));
-                        setMmAns('');
-                      } else {
-                        setMmAns('');
-                      }
-                    }}
-                    className="space-y-3"
-                  >
-                    <input
-                      autoFocus
-                      type="number"
-                      value={mmAns}
-                      onChange={(e) => setMmAns(e.target.value)}
-                      placeholder="Type answer..."
-                      className="w-full min-h-[50px] px-4 rounded-xl border-2 border-[#0056D2] bg-white dark:bg-slate-800 font-mono-num text-2xl font-bold text-center"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full min-h-[48px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
-                    >
-                      Submit
-                    </button>
-                  </form>
-                </>
-              ) : (
-                <div className="py-6 space-y-4">
-                  <Trophy className="w-12 h-12 text-amber-500 mx-auto" />
-                  <h2 className="font-display text-2xl font-extrabold">Time’s Up!</h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Final Score: <strong>{mmScore} pts</strong> · Personal Best: {Math.max(mmScore, state.bestScores.megamind)} pts
-                  </p>
-                  <button
-                    onClick={() => {
-                      setMmScore(0);
-                      setMmTime(45);
-                      setMmDone(false);
-                      setMmQuestion(makeMathQ(state.profile.keyStage));
-                    }}
-                    className="w-full min-h-[46px] rounded-xl bg-[#0056D2] text-white font-semibold text-sm"
-                  >
-                    Play Again
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         )}
