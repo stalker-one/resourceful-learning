@@ -8,6 +8,7 @@ import type {
   KeyStageId,
   LiveCurriculumState,
   PlannerTask,
+  RileyConversation,
   RileyMessage,
   RileyPersonalityId,
   SkillQuestStage,
@@ -57,6 +58,7 @@ interface PersistedState {
   englishLearnedQuotes: string[];
   englishCompletedSections: string[];
   rileyMessages: RileyMessage[];
+  rileyHistory: RileyConversation[];
   darkMode: boolean;
   bestScores: {
     megamind: number;
@@ -122,6 +124,7 @@ const DEFAULT_STATE: PersistedState = {
   englishLearnedQuotes: [],
   englishCompletedSections: [],
   rileyMessages: [],
+  rileyHistory: [],
   darkMode: false,
   bestScores: {
     megamind: 0,
@@ -169,6 +172,8 @@ interface RLStoreContextValue {
   markEnglishSectionCompleted: (key: string) => void;
   pushRileyMessages: (msgs: RileyMessage[]) => void;
   clearRileyMessages: () => void;
+  loadRileyConversation: (id: string) => void;
+  deleteRileyConversation: (id: string) => void;
   askRileyWithPrompt: (prompt: string) => void;
   queuedRileyPrompt: string | null;
   consumeQueuedRileyPrompt: () => void;
@@ -582,7 +587,55 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       rileyMessages: [...s.rileyMessages, ...msgs].slice(-40),
     }));
 
-  const clearRileyMessages = () => setState((s) => ({ ...s, rileyMessages: [] }));
+  const clearRileyMessages = () =>
+    setState((s) => {
+      if (s.rileyMessages.length === 0) return s;
+      const firstUser = s.rileyMessages.find((m) => m.role === 'user');
+      const title = firstUser
+        ? firstUser.text.slice(0, 48) + (firstUser.text.length > 48 ? '…' : '')
+        : 'Study chat';
+      const archived: RileyConversation = {
+        id: `conv-${Date.now()}`,
+        title,
+        updatedAt: new Date().toISOString(),
+        messages: s.rileyMessages,
+      };
+      return {
+        ...s,
+        rileyMessages: [],
+        rileyHistory: [archived, ...(s.rileyHistory || [])].slice(0, 15),
+      };
+    });
+
+  const loadRileyConversation = (id: string) =>
+    setState((s) => {
+      const target = (s.rileyHistory || []).find((c) => c.id === id);
+      if (!target) return s;
+      let nextHistory = (s.rileyHistory || []).filter((c) => c.id !== id);
+      if (s.rileyMessages.length > 0) {
+        const firstUser = s.rileyMessages.find((m) => m.role === 'user');
+        const currentArchived: RileyConversation = {
+          id: `conv-${Date.now()}`,
+          title: firstUser
+            ? firstUser.text.slice(0, 48) + (firstUser.text.length > 48 ? '…' : '')
+            : 'Study chat',
+          updatedAt: new Date().toISOString(),
+          messages: s.rileyMessages,
+        };
+        nextHistory = [currentArchived, ...nextHistory].slice(0, 15);
+      }
+      return {
+        ...s,
+        rileyMessages: target.messages,
+        rileyHistory: nextHistory,
+      };
+    });
+
+  const deleteRileyConversation = (id: string) =>
+    setState((s) => ({
+      ...s,
+      rileyHistory: (s.rileyHistory || []).filter((c) => c.id !== id),
+    }));
 
   const askRileyWithPrompt = (prompt: string) => {
     setQueuedRileyPrompt(prompt);
@@ -632,9 +685,11 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         email.split('@')[0] ||
         s.profile.name;
 
+      const isDifferentAccount =
+        Boolean(s.syncConnectedEmail) && s.syncConnectedEmail?.toLowerCase() !== email.toLowerCase();
       const normalized = normalizeYearFromServer(user?.yearGroup ?? user?.grade, user?.keyStage);
-      const serverXp = typeof user?.xp === 'number' ? user.xp : s.xp;
-      const serverStreak = typeof user?.streak === 'number' ? user.streak : s.streakCount;
+      const serverXp = typeof user?.xp === 'number' ? user.xp : undefined;
+      const serverStreak = typeof user?.streak === 'number' ? user.streak : undefined;
       const serverPlan = typeof user?.plan === 'string' ? user.plan.toLowerCase() : '';
       const hasPremium = Boolean(
         user?.isPremium ||
@@ -644,17 +699,31 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return {
         ...s,
         syncConnectedEmail: email,
-        authToken: token !== undefined ? token : s.authToken,
-        sessionCookie: sessionCookie !== undefined ? sessionCookie : s.sessionCookie,
-        xp: Math.max(s.xp, serverXp),
-        streakCount: Math.max(s.streakCount, serverStreak),
+        authToken: token !== undefined ? token : isDifferentAccount ? null : s.authToken,
+        sessionCookie: sessionCookie !== undefined ? sessionCookie : isDifferentAccount ? null : s.sessionCookie,
+        xp:
+          serverXp !== undefined
+            ? isDifferentAccount
+              ? serverXp
+              : Math.max(s.xp, serverXp)
+            : isDifferentAccount
+            ? 0
+            : s.xp,
+        streakCount:
+          serverStreak !== undefined
+            ? isDifferentAccount
+              ? serverStreak
+              : Math.max(s.streakCount, serverStreak)
+            : isDifferentAccount
+            ? 0
+            : s.streakCount,
         profile: {
           ...s.profile,
           name: serverName,
           email,
           yearGroup: user?.yearGroup || user?.grade || user?.keyStage ? normalized.yearGroup : s.profile.yearGroup,
           keyStage: user?.yearGroup || user?.grade || user?.keyStage ? normalized.keyStage : s.profile.keyStage,
-          isPremium: hasPremium || s.profile.isPremium,
+          isPremium: isDifferentAccount ? hasPremium : hasPremium || s.profile.isPremium,
         },
         lastSyncedAt: new Date().toISOString(),
       };
@@ -687,14 +756,16 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         res.headers.get('X-RL-Session') ||
         null;
       const summary = data.summary as { totalXp?: number; streak?: number } | undefined;
+      let revisionPlans: unknown = data.revisionPlans;
 
-      // On native Android/iOS, CapacitorHttp holds session cookies automatically; hydrate /api/auth/me + summary
+      // On native Android/iOS, CapacitorHttp holds session cookies automatically; hydrate /api/auth/me + summary + plans
       if (isNativeMobileRuntime()) {
         const headers: Record<string, string> = {};
         if (token) headers.Authorization = `Bearer ${token}`;
-        const [meRes, sumRes] = await Promise.all([
+        const [meRes, sumRes, plansRes] = await Promise.all([
           fetch(rlLiveUrl('/api/auth/me'), { credentials: 'include', headers }).catch(() => null),
           fetch(rlLiveUrl('/api/skillquest/summary'), { credentials: 'include', headers }).catch(() => null),
+          fetch(rlLiveUrl('/api/learning/revision-plans'), { credentials: 'include', headers }).catch(() => null),
         ]);
         if (meRes && meRes.ok) {
           const meJson = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
@@ -704,6 +775,9 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const sumJson = (await sumRes.json().catch(() => null)) as { totalXp?: number; streak?: number } | null;
           if (typeof sumJson?.totalXp === 'number') userObj = { ...userObj, xp: sumJson.totalXp };
           if (typeof sumJson?.streak === 'number') userObj = { ...userObj, streak: sumJson.streak };
+        }
+        if (plansRes && plansRes.ok) {
+          revisionPlans = await plansRes.json().catch(() => null);
         }
       }
 
@@ -716,6 +790,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         sessionCookie,
         user: userObj,
       });
+      if (revisionPlans) mergeServerRevisionPlans(revisionPlans);
       return { ok: true };
     } catch {
       return {
@@ -758,7 +833,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
           error: (data.error as string) || (data.message as string) || 'Unable to create account right now.',
         };
       }
-      const userObj = ((data.user || data.student || data) as Record<string, unknown>) || {};
+      let userObj = ((data.user || data.student || data) as Record<string, unknown>) || {};
       const token =
         (typeof data.token === 'string' && data.token) ||
         (typeof data.accessToken === 'string' && data.accessToken) ||
@@ -767,13 +842,41 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         (typeof data.sessionCookie === 'string' && data.sessionCookie) ||
         res.headers.get('X-RL-Session') ||
         null;
+      const summary = data.summary as { totalXp?: number; streak?: number } | undefined;
+      let revisionPlans: unknown = data.revisionPlans;
+
+      if (isNativeMobileRuntime()) {
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const [meRes, sumRes, plansRes] = await Promise.all([
+          fetch(rlLiveUrl('/api/auth/me'), { credentials: 'include', headers }).catch(() => null),
+          fetch(rlLiveUrl('/api/skillquest/summary'), { credentials: 'include', headers }).catch(() => null),
+          fetch(rlLiveUrl('/api/learning/revision-plans'), { credentials: 'include', headers }).catch(() => null),
+        ]);
+        if (meRes && meRes.ok) {
+          const meJson = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
+          if (meJson) userObj = ((meJson.user as Record<string, unknown>) || meJson);
+        }
+        if (sumRes && sumRes.ok) {
+          const sumJson = (await sumRes.json().catch(() => null)) as { totalXp?: number; streak?: number } | null;
+          if (typeof sumJson?.totalXp === 'number') userObj = { ...userObj, xp: sumJson.totalXp };
+          if (typeof sumJson?.streak === 'number') userObj = { ...userObj, streak: sumJson.streak };
+        }
+        if (plansRes && plansRes.ok) {
+          revisionPlans = await plansRes.json().catch(() => null);
+        }
+      }
+
+      if (typeof summary?.totalXp === 'number') userObj = { ...userObj, xp: summary.totalXp };
+      if (typeof summary?.streak === 'number') userObj = { ...userObj, streak: summary.streak };
 
       setAuthSession({
-        email: email.trim(),
+        email: (typeof userObj.email === 'string' && userObj.email) || email.trim(),
         token,
         sessionCookie,
         user: { name: name.trim(), yearGroup, keyStage, ...userObj },
       });
+      if (revisionPlans) mergeServerRevisionPlans(revisionPlans);
       return { ok: true };
     } catch {
       return {
@@ -781,6 +884,56 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
         error: 'Unable to connect to Resourceful Learning right now. Please try again.',
       };
     }
+  };
+
+  const mergeServerRevisionPlans = (rawPlans: unknown) => {
+    const list = Array.isArray(rawPlans)
+      ? rawPlans
+      : rawPlans && typeof rawPlans === 'object' && Array.isArray((rawPlans as { plans?: unknown[] }).plans)
+      ? (rawPlans as { plans: unknown[] }).plans
+      : [];
+    if (!list.length) return;
+    setState((s) => {
+      const existingIds = new Set(s.plannerTasks.map((t) => t.id));
+      const mapped: PlannerTask[] = [];
+      for (const item of list) {
+        if (!item || typeof item !== 'object') continue;
+        const p = item as Record<string, unknown>;
+        const id = `rl-plan-${String(p.id || p._id || '')}`;
+        if (!p.id && !p._id) continue;
+        if (existingIds.has(id)) continue;
+        const rawType = String(p.type || 'Revision').toLowerCase();
+        const type: PlannerTask['type'] = rawType.includes('exam')
+          ? 'Exam'
+          : rawType.includes('homework')
+          ? 'Homework'
+          : rawType.includes('quiz')
+          ? 'Quiz'
+          : 'Revision';
+        mapped.push({
+          id,
+          title: String(p.title || p.name || p.topic || 'Revision Session'),
+          subject: String(p.subject || 'General'),
+          type,
+          date:
+            typeof p.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(p.date)
+              ? p.date.slice(0, 10)
+              : typeof p.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(p.dueDate)
+              ? p.dueDate.slice(0, 10)
+              : todayIso(),
+          time: typeof p.time === 'string' ? p.time : undefined,
+          reminder: Boolean(p.reminder),
+          notes: typeof p.notes === 'string' ? p.notes : undefined,
+          completed: Boolean(p.completed),
+        });
+      }
+      if (!mapped.length) return s;
+      return {
+        ...s,
+        plannerTasks: [...mapped, ...s.plannerTasks],
+        lastSyncedAt: new Date().toISOString(),
+      };
+    });
   };
 
   const syncAccountFromServer = async (): Promise<boolean> => {
@@ -793,14 +946,20 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
 
       if (isNativeMobileRuntime()) {
-        const [meRes, sumRes] = await Promise.all([
+        const [meRes, sumRes, plansRes] = await Promise.all([
           fetch(rlLiveUrl('/api/auth/me'), { credentials: 'include', headers }),
           fetch(rlLiveUrl('/api/skillquest/summary'), { credentials: 'include', headers }).catch(() => null),
+          fetch(rlLiveUrl('/api/learning/revision-plans'), { credentials: 'include', headers }).catch(() => null),
         ]);
+        if (meRes.status === 401 || meRes.status === 403) {
+          setState((s) => ({ ...s, syncConnectedEmail: null, authToken: null, sessionCookie: null }));
+          return false;
+        }
         if (!meRes.ok) return false;
         const rawMe = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
         const user = rawMe ? ((rawMe.user as Record<string, unknown>) || rawMe) : null;
         const sumJson = sumRes && sumRes.ok ? ((await sumRes.json().catch(() => null)) as { totalXp?: number; streak?: number } | null) : null;
+        const plansJson = plansRes && plansRes.ok ? await plansRes.json().catch(() => null) : null;
         if (user) {
           const email = (typeof user.email === 'string' && user.email) || state.syncConnectedEmail || '';
           if (!email) return false;
@@ -813,15 +972,24 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
               ...(typeof sumJson?.streak === 'number' ? { streak: sumJson.streak } : {}),
             },
           });
+          if (plansJson) mergeServerRevisionPlans(plansJson);
         }
         return Boolean(user);
       }
 
-      const res = await fetch(rlLiveUrl('/api/auth/me', '/api/rl-proxy/me'), { headers });
+      const res = await fetch(rlLiveUrl('/api/auth/me', '/api/rl-proxy/me'), {
+        credentials: 'include',
+        headers,
+      });
+      if (res.status === 401 || res.status === 403) {
+        setState((s) => ({ ...s, syncConnectedEmail: null, authToken: null, sessionCookie: null }));
+        return false;
+      }
       if (!res.ok) return false;
       const data = (await res.json()) as {
         user?: Record<string, unknown>;
         summary?: { totalXp?: number; streak?: number };
+        revisionPlans?: unknown;
       };
       if (data.user) {
         const email =
@@ -836,12 +1004,22 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
             ...(typeof data.summary?.streak === 'number' ? { streak: data.summary.streak } : {}),
           },
         });
+        if (data.revisionPlans) mergeServerRevisionPlans(data.revisionPlans);
       }
       return true;
     } catch {
       return false;
     }
   };
+
+  // Auto-sync live session from learning.resourcefullearning.co.uk on app launch
+  useEffect(() => {
+    if (state.authToken || state.sessionCookie || state.syncConnectedEmail) {
+      void syncAccountFromServer();
+    }
+    // Run once on mount to verify live session freshness
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const logoutAccount = async () => {
     const headers: Record<string, string> = {};
@@ -865,10 +1043,7 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const resetAccount = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState({ ...DEFAULT_STATE, phase: 'welcome' });
-    setOverlay({ type: 'none' });
-    setActiveTab('home');
+    void logoutAccount();
   };
 
   const value = useMemo(
@@ -903,6 +1078,8 @@ export const RLStoreProvider: React.FC<{ children: React.ReactNode }> = ({ child
       markEnglishSectionCompleted,
       pushRileyMessages,
       clearRileyMessages,
+      loadRileyConversation,
+      deleteRileyConversation,
       askRileyWithPrompt,
       queuedRileyPrompt,
       consumeQueuedRileyPrompt,

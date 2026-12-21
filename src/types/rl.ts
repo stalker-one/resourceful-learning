@@ -192,6 +192,19 @@ export interface RileyMessage {
   };
   followUpPrompts?: string[];
   recommendedTopicIds?: string[];
+  quickCheck?: {
+    question: string;
+    options: Array<{ id: string; label: string }>;
+    correctId: string;
+    explanation: string;
+  };
+}
+
+export interface RileyConversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: RileyMessage[];
 }
 
 export type DailyRewardType = 'xp' | 'meme' | 'joke' | 'riddle' | 'fact';

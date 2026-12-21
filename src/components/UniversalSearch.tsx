@@ -109,6 +109,13 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
     });
   }, [q, topicMatches.length, englishMatches.length, setOverlay, askRileyWithPrompt]);
 
+  const relatedTopics = useMemo(() => {
+    if (!q || topicMatches.length === 0) return [];
+    const matchedIds = new Set(topicMatches.map((t) => t.id));
+    const matchedSubjects = new Set(topicMatches.map((t) => t.subjectId));
+    return TOPICS.filter((t) => !matchedIds.has(t.id) && matchedSubjects.has(t.subjectId)).slice(0, 3);
+  }, [q, topicMatches]);
+
   const openTopic = (topicId: string, stage?: 'video' | 'slides' | 'practise' | 'quiz') => {
     if (query.trim()) addRecentSearch(query.trim());
     if (stage) {
@@ -348,6 +355,30 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
               </div>
             )}
 
+            {/* Related Topics (PDF p.14 middle) */}
+            {relatedTopics.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+                  Related topics
+                </h4>
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                  {relatedTopics.map((rt) => (
+                    <button
+                      key={rt.id}
+                      onClick={() => openTopic(rt.id)}
+                      className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <div>
+                        <div className="text-sm font-semibold text-[#0D1B3E] dark:text-white">{rt.title}</div>
+                        <div className="text-xs text-slate-500">{rt.yearLabel}</div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-400" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* English Literature Matches */}
             {englishMatches.length > 0 && (
               <div className="space-y-2">
@@ -457,6 +488,27 @@ export const UniversalSearch: React.FC<{ initialQuery?: string }> = ({ initialQu
                     </div>
                   </div>
                 )}
+
+                {/* Other suggestions (PDF p.14 right) */}
+                <div className="space-y-2">
+                  <h4 className="font-display font-bold text-sm text-[#0D1B3E] dark:text-white">
+                    Other suggestions
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => setOverlay({ type: 'english-hub' })}
+                      className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left text-xs font-semibold text-[#0D1B3E] dark:text-white"
+                    >
+                      GCSE English Hub →
+                    </button>
+                    <button
+                      onClick={() => setOverlay({ type: 'daily5' })}
+                      className="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-left text-xs font-semibold text-[#0D1B3E] dark:text-white"
+                    >
+                      Try Daily 5 →
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </div>

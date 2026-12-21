@@ -504,14 +504,26 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                   <span>Card {cardIdx + 1} of {cards.length}</span>
                   <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 transition-all"
+                      className={`h-full transition-all ${state.profile.keyStage === 'primary' ? 'bg-purple-500' : 'bg-emerald-500'}`}
                       style={{ width: `${Math.round(((cardIdx + 1) / cards.length) * 100)}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-500/40 p-6 sm:p-10 min-h-[280px] flex flex-col items-center justify-center text-center shadow-xs">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-3">
+                <div
+                  className={`rounded-3xl bg-white dark:bg-slate-900 border-2 p-6 sm:p-10 min-h-[280px] flex flex-col items-center justify-center text-center shadow-xs ${
+                    state.profile.keyStage === 'primary'
+                      ? 'border-purple-400/60 bg-gradient-to-b from-purple-50/60 to-white dark:from-purple-950/25 dark:to-slate-900'
+                      : 'border-emerald-500/40'
+                  }`}
+                >
+                  <div
+                    className={`text-xs font-bold uppercase tracking-wider mb-3 ${
+                      state.profile.keyStage === 'primary'
+                        ? 'text-purple-700 dark:text-purple-300'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
                     {revealed ? 'Answer' : 'Question'}
                   </div>
 
@@ -527,7 +539,11 @@ export const SkillQuestLessonView: React.FC<{ topicId: string; stage: SkillQuest
                       )}
                       <button
                         onClick={() => setRevealed(true)}
-                        className="mt-7 min-h-[46px] px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm inline-flex items-center gap-2"
+                        className={`mt-7 min-h-[46px] px-6 py-2.5 rounded-xl text-white font-semibold text-sm inline-flex items-center gap-2 ${
+                          state.profile.keyStage === 'primary'
+                            ? 'bg-purple-600 hover:bg-purple-700'
+                            : 'bg-emerald-600 hover:bg-emerald-700'
+                        }`}
                       >
                         <Eye className="w-4 h-4" />
                         <span>Reveal answer</span>

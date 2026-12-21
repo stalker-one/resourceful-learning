@@ -7,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   Compass,
-  HelpCircle,
   Lightbulb,
   Quote,
   Search,
@@ -15,12 +14,22 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { ENGLISH_TEXTS, MACBETH_STUDY_DATA } from '../data/englishHub';
+import { ENGLISH_TEXTS, getEnglishStudyData } from '../data/englishHub';
 import { useRLStore } from '../context/RLStoreContext';
 import { RL_ASSETS, SafeAssetImage } from './RLArtwork';
 
 type CategoryFilter = 'all' | 'shakespeare' | 'nineteenth-century' | 'modern' | 'poetry';
-type MacbethSection = 'menu' | 'plot' | 'characters' | 'themes' | 'context' | 'quotations' | 'analysis' | 'quiz';
+type HubSection = 'menu' | 'plot' | 'characters' | 'themes' | 'context' | 'quotations' | 'analysis' | 'quiz';
+
+const SECTION_KEYS: Array<Exclude<HubSection, 'menu'>> = [
+  'plot',
+  'characters',
+  'themes',
+  'context',
+  'quotations',
+  'analysis',
+  'quiz',
+];
 
 export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug }) => {
   const {
@@ -36,7 +45,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [search, setSearch] = useState('');
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug || null);
-  const [section, setSection] = useState<MacbethSection>('menu');
+  const [section, setSection] = useState<HubSection>('menu');
 
   // Analysis Quiz state (PDF p.26)
   const [qIdx, setQIdx] = useState(0);
@@ -44,6 +53,10 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
   const [checked, setChecked] = useState(false);
   const [score, setScore] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  const [wrongAnswers, setWrongAnswers] = useState<
+    Array<{ prompt: string; chosen: string; correct: string; explanation: string }>
+  >([]);
+  const [showReviewMistakes, setShowReviewMistakes] = useState(false);
 
   const filteredTexts = ENGLISH_TEXTS.filter((t) => {
     const matchesCat = category === 'all' || t.category === category;
@@ -54,8 +67,23 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
     return matchesCat && matchesQuery;
   });
 
+  const isSectionDone = (slug: string, key: string) =>
+    state.englishCompletedSections.includes(`${slug}:${key}`) ||
+    (slug === 'macbeth' && state.englishCompletedSections.includes(key));
+
+  const getCompletedCount = (slug: string) =>
+    SECTION_KEYS.filter((k) => isSectionDone(slug, k)).length;
+
   const activeText = ENGLISH_TEXTS.find((t) => t.slug === selectedSlug) || null;
-  const completedCount = state.englishCompletedSections.length;
+  const activeStudy = activeText ? getEnglishStudyData(activeText.slug) : null;
+  const completedCount = activeText ? getCompletedCount(activeText.slug) : 0;
+
+  const activeQuizQuestion = activeStudy ? activeStudy.quiz[qIdx] : null;
+  const totalQuizQuestions = activeStudy ? activeStudy.quiz.length : 1;
+  const accuracyPct = Math.round((score / Math.max(1, totalQuizQuestions)) * 100);
+  const ringRadius = 38;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference - (accuracyPct / 100) * ringCircumference;
 
   return (
     <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#F6F9FE] dark:bg-slate-950 touch-scroll pt-safe pb-safe sm:shadow-2xl">
@@ -128,48 +156,51 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             </div>
 
             <div className="grid grid-cols-1 gap-3">
-              {filteredTexts.map((txt) => (
-                <button
-                  key={txt.slug}
-                  onClick={() => {
-                    setSelectedSlug(txt.slug);
-                    setSection('menu');
-                  }}
-                  className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500 flex items-center justify-between gap-4 text-left transition-colors"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    {txt.bannerImage ? (
-                      <SafeAssetImage
-                        src={txt.bannerImage}
-                        alt={txt.title}
-                        className="w-16 h-16 rounded-xl object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                        <BookOpen className="w-7 h-7" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white truncate">
-                        {txt.title}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {txt.author} · {txt.categoryLabel}
-                      </div>
-                      <div className="text-xs font-medium text-purple-700 dark:text-purple-400 mt-1">
-                        {txt.slug === 'macbeth' ? `${completedCount} of 7 sections completed` : 'Explore study guide'}
+              {filteredTexts.map((txt) => {
+                const count = getCompletedCount(txt.slug);
+                return (
+                  <button
+                    key={txt.slug}
+                    onClick={() => {
+                      setSelectedSlug(txt.slug);
+                      setSection('menu');
+                    }}
+                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500 flex items-center justify-between gap-4 text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      {txt.bannerImage ? (
+                        <SafeAssetImage
+                          src={txt.bannerImage}
+                          alt={txt.title}
+                          className="w-16 h-16 rounded-xl object-cover shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                          <BookOpen className="w-7 h-7" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white truncate">
+                          {txt.title}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          {txt.author} · {txt.categoryLabel}
+                        </div>
+                        <div className="text-xs font-medium text-purple-700 dark:text-purple-400 mt-1">
+                          {count > 0 ? `${count} of 7 sections completed` : 'Explore study guide'}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-              ))}
+                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         {/* SELECTED TEXT DASHBOARD (PDF p.25 right) */}
-        {activeText && section === 'menu' && (
+        {activeText && activeStudy && section === 'menu' && (
           <div className="space-y-5">
             <div className="rounded-3xl overflow-hidden bg-[#1E1B4B] text-white relative">
               <SafeAssetImage
@@ -209,13 +240,13 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                   { id: 'plot', title: 'Plot', sub: 'How well do you know the story?', icon: BookOpen },
                   { id: 'characters', title: 'Characters', sub: 'Test your character knowledge', icon: Users },
                   { id: 'themes', title: 'Themes', sub: 'Explore main ideas and messages', icon: Sparkles },
-                  { id: 'context', title: 'Context', sub: 'Understand the Jacobean world behind the play', icon: Compass },
+                  { id: 'context', title: 'Context', sub: activeStudy.contextSubtitle, icon: Compass },
                   { id: 'quotations', title: 'Key Quotes', sub: 'Do you know the important quotations?', icon: Quote },
                   { id: 'analysis', title: 'Analysis & Essay Plans', sub: 'Test your understanding and interpretation', icon: Lightbulb },
                   { id: 'quiz', title: 'Final Quiz', sub: 'Bring everything together', icon: Trophy },
                 ] as const
               ).map((item) => {
-                const done = state.englishCompletedSections.includes(item.id);
+                const done = isSectionDone(activeText.slug, item.id);
                 return (
                   <button
                     key={item.id}
@@ -227,6 +258,8 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                         setChecked(false);
                         setScore(0);
                         setQuizDone(false);
+                        setWrongAnswers([]);
+                        setShowReviewMistakes(false);
                       }
                     }}
                     className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500 flex items-center justify-between gap-3 text-left"
@@ -267,12 +300,12 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
         )}
 
         {/* SUB-SECTIONS */}
-        {activeText && section === 'plot' && (
+        {activeText && activeStudy && section === 'plot' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
-              {activeText.title} · Act-by-Act Plot
+              {activeText.title} · Plot Overview
             </h2>
-            {MACBETH_STUDY_DATA.plotActs.map((a) => (
+            {activeStudy.plotActs.map((a) => (
               <div key={a.act} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="text-xs font-bold text-purple-700 dark:text-purple-400">{a.act}</div>
                 <div className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">{a.title}</div>
@@ -282,7 +315,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             ))}
             <button
               onClick={() => {
-                markEnglishSectionCompleted('plot');
+                markEnglishSectionCompleted(`${activeText.slug}:plot`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -292,25 +325,23 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
           </div>
         )}
 
-        {activeText && section === 'characters' && (
+        {activeText && activeStudy && section === 'characters' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
               {activeText.title} · Characters
             </h2>
-            {MACBETH_STUDY_DATA.characters.map((ch) => (
+            {activeStudy.characters.map((ch) => (
               <div key={ch.key} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="text-xs font-semibold text-purple-700 dark:text-purple-400">{ch.role}</div>
                 <div className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">{ch.name}</div>
                 <p className="text-sm text-slate-600 dark:text-slate-300">{ch.tagline}</p>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  {ch.traits.join(' · ')}
-                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{ch.traits.join(' · ')}</div>
                 <p className="text-xs text-slate-700 dark:text-slate-300 pt-1">{ch.conflict}</p>
               </div>
             ))}
             <button
               onClick={() => {
-                markEnglishSectionCompleted('characters');
+                markEnglishSectionCompleted(`${activeText.slug}:characters`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -320,12 +351,12 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
           </div>
         )}
 
-        {activeText && section === 'themes' && (
+        {activeText && activeStudy && section === 'themes' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
               {activeText.title} · Themes
             </h2>
-            {MACBETH_STUDY_DATA.themes.map((th) => (
+            {activeStudy.themes.map((th) => (
               <div key={th.key} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">{th.title}</div>
                 <p className="text-sm text-slate-600 dark:text-slate-300">{th.summary}</p>
@@ -334,7 +365,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             ))}
             <button
               onClick={() => {
-                markEnglishSectionCompleted('themes');
+                markEnglishSectionCompleted(`${activeText.slug}:themes`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -344,12 +375,12 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
           </div>
         )}
 
-        {activeText && section === 'context' && (
+        {activeText && activeStudy && section === 'context' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
               {activeText.title} · Historical Context
             </h2>
-            {MACBETH_STUDY_DATA.context.map((c) => (
+            {activeStudy.context.map((c) => (
               <div key={c.title} className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
                 <div className="font-display font-bold text-base text-[#0D1B3E] dark:text-white">{c.title}</div>
                 <p className="text-sm text-slate-600 dark:text-slate-300">{c.detail}</p>
@@ -357,7 +388,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             ))}
             <button
               onClick={() => {
-                markEnglishSectionCompleted('context');
+                markEnglishSectionCompleted(`${activeText.slug}:context`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -367,12 +398,12 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
           </div>
         )}
 
-        {activeText && section === 'quotations' && (
+        {activeText && activeStudy && section === 'quotations' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
               {activeText.title} · Key Quotations
             </h2>
-            {MACBETH_STUDY_DATA.quotations.map((q) => {
+            {activeStudy.quotations.map((q) => {
               const saved = state.englishSavedQuotes.includes(q.key);
               const learned = state.englishLearnedQuotes.includes(q.key);
               return (
@@ -419,7 +450,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             })}
             <button
               onClick={() => {
-                markEnglishSectionCompleted('quotations');
+                markEnglishSectionCompleted(`${activeText.slug}:quotations`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -429,22 +460,20 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
           </div>
         )}
 
-        {activeText && section === 'analysis' && (
+        {activeText && activeStudy && section === 'analysis' && (
           <div className="space-y-4">
             <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
               {activeText.title} · Essay Analysis Guide
             </h2>
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="font-bold text-base text-[#0D1B3E] dark:text-white">
-                How does Shakespeare present ambition in Macbeth?
+                {activeStudy.essayPrompt}
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                Structure your GCSE essay into 3 clear paragraphs: (1) Awakening ambition via the witches &amp; Lady Macbeth in Act 1, (2) Moral fracture &amp; regicide in Act 2, and (3) Tyrannical paranoia &amp; downfall in Acts 3–5.
-              </p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{activeStudy.essayGuide}</p>
               <button
                 onClick={() =>
                   askRileyWithPrompt(
-                    'Help me write a Grade 9 GCSE English paragraph analysing how Shakespeare presents ambition in Macbeth.',
+                    `Help me write a Grade 9 GCSE English paragraph answering: "${activeStudy.essayPrompt}"`,
                   )
                 }
                 className="min-h-[42px] px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-semibold inline-flex items-center gap-1.5"
@@ -455,7 +484,7 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
             </div>
             <button
               onClick={() => {
-                markEnglishSectionCompleted('analysis');
+                markEnglishSectionCompleted(`${activeText.slug}:analysis`);
                 setSection('menu');
               }}
               className="w-full min-h-[48px] rounded-2xl bg-[#4C1D95] text-white font-semibold text-sm"
@@ -466,20 +495,28 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
         )}
 
         {/* ENGLISH HUB ANALYSIS QUIZ (PDF p.26) */}
-        {activeText && section === 'quiz' && (
+        {activeText && activeStudy && section === 'quiz' && activeQuizQuestion && (
           <div className="space-y-4">
             {!quizDone ? (
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-purple-700 dark:text-purple-400">
                   <span>{activeText.title} · Analysis Quiz</span>
-                  <span className="tabular-nums">Question {qIdx + 1} of {MACBETH_STUDY_DATA.quiz.length}</span>
+                  <span className="tabular-nums">
+                    Question {qIdx + 1} of {activeStudy.quiz.length}
+                  </span>
+                </div>
+                <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-purple-600 rounded-full transition-all"
+                    style={{ width: `${Math.round(((qIdx + 1) / activeStudy.quiz.length) * 100)}%` }}
+                  />
                 </div>
                 <h2 className="font-display text-xl font-bold text-[#0D1B3E] dark:text-white">
-                  {MACBETH_STUDY_DATA.quiz[qIdx].prompt}
+                  {activeQuizQuestion.prompt}
                 </h2>
                 <div className="space-y-2.5">
-                  {MACBETH_STUDY_DATA.quiz[qIdx].options.map((o) => {
-                    const right = o.id === MACBETH_STUDY_DATA.quiz[qIdx].answer;
+                  {activeQuizQuestion.options.map((o) => {
+                    const right = o.id === activeQuizQuestion.answer;
                     const isPicked = picked === o.id;
                     return (
                       <button
@@ -510,7 +547,24 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                     disabled={!picked}
                     onClick={() => {
                       setChecked(true);
-                      if (picked === MACBETH_STUDY_DATA.quiz[qIdx].answer) setScore((s) => s + 1);
+                      if (picked === activeQuizQuestion.answer) {
+                        setScore((s) => s + 1);
+                      } else {
+                        const chosenLabel =
+                          activeQuizQuestion.options.find((o) => o.id === picked)?.label || picked;
+                        const correctLabel =
+                          activeQuizQuestion.options.find((o) => o.id === activeQuizQuestion.answer)?.label ||
+                          activeQuizQuestion.answer;
+                        setWrongAnswers((prev) => [
+                          ...prev,
+                          {
+                            prompt: activeQuizQuestion.prompt,
+                            chosen: chosenLabel,
+                            correct: correctLabel,
+                            explanation: activeQuizQuestion.explanation,
+                          },
+                        ]);
+                      }
                     }}
                     className="w-full min-h-[48px] rounded-xl bg-[#4C1D95] text-white font-semibold text-sm disabled:opacity-40"
                   >
@@ -520,60 +574,130 @@ export const EnglishHubView: React.FC<{ initialSlug?: string }> = ({ initialSlug
                   <div className="space-y-3">
                     <div
                       className={`p-4 rounded-2xl border ${
-                        picked === MACBETH_STUDY_DATA.quiz[qIdx].answer
+                        picked === activeQuizQuestion.answer
                           ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200'
                           : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200'
                       }`}
                     >
                       <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">
-                        {picked === MACBETH_STUDY_DATA.quiz[qIdx].answer ? 'Correct!' : 'Not quite.'}
+                        {picked === activeQuizQuestion.answer ? 'Correct!' : 'Not quite.'}
                       </div>
                       <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1">
-                        {MACBETH_STUDY_DATA.quiz[qIdx].explanation}
+                        {activeQuizQuestion.explanation}
                       </p>
                     </div>
                     <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50">
                       <div className="text-xs font-bold text-amber-800 dark:text-amber-300">Key takeaway</div>
                       <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-0.5">
-                        {MACBETH_STUDY_DATA.quiz[qIdx].keyTakeaway}
+                        {activeQuizQuestion.keyTakeaway}
                       </div>
                     </div>
                     <button
                       onClick={() => {
-                        if (qIdx + 1 < MACBETH_STUDY_DATA.quiz.length) {
+                        if (qIdx + 1 < activeStudy.quiz.length) {
                           setQIdx(qIdx + 1);
                           setPicked('');
                           setChecked(false);
                         } else {
-                          markEnglishSectionCompleted('quiz');
+                          markEnglishSectionCompleted(`${activeText.slug}:quiz`);
                           awardUniqueXp(`english:${activeText.slug}:quiz`, 50);
                           setQuizDone(true);
                         }
                       }}
                       className="w-full min-h-[48px] rounded-xl bg-[#4C1D95] text-white font-semibold text-sm"
                     >
-                      Next question →
+                      {qIdx + 1 < activeStudy.quiz.length ? 'Next question →' : 'See results →'}
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-5">
-                <Trophy className="w-12 h-12 text-purple-600 mx-auto" />
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-5">
+                {/* Circular accuracy ring (PDF p.26 right) */}
+                <div className="relative w-24 h-24 mx-auto">
+                  <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={ringRadius}
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      fill="none"
+                      className="text-purple-100 dark:text-purple-950"
+                    />
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={ringRadius}
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      fill="none"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      className="text-purple-600 transition-all duration-500"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="font-display text-lg font-extrabold text-[#0D1B3E] dark:text-white tabular-nums">
+                      {accuracyPct}%
+                    </span>
+                  </div>
+                </div>
+
                 <div>
                   <h2 className="font-display text-2xl font-extrabold text-[#0D1B3E] dark:text-white">
                     Quiz complete!
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    {score}/{MACBETH_STUDY_DATA.quiz.length} ({Math.round((score / MACBETH_STUDY_DATA.quiz.length) * 100)}% accuracy) · +50 XP
+                    {score}/{activeStudy.quiz.length} correct · +50 XP earned
                   </p>
                 </div>
-                <button
-                  onClick={() => setSection('menu')}
-                  className="w-full min-h-[48px] rounded-xl bg-[#4C1D95] text-white font-semibold text-sm"
-                >
-                  Back to {activeText.title}
-                </button>
+
+                {showReviewMistakes && wrongAnswers.length > 0 && (
+                  <div className="text-left space-y-2.5 p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
+                    <div className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                      Mistakes to review ({wrongAnswers.length})
+                    </div>
+                    {wrongAnswers.map((w, i) => (
+                      <div key={i} className="space-y-1 text-xs border-t border-rose-200/70 pt-2 first:border-t-0 first:pt-0">
+                        <div className="font-semibold text-[#0D1B3E] dark:text-white">{w.prompt}</div>
+                        <div className="text-rose-600 dark:text-rose-400">Your answer: {w.chosen}</div>
+                        <div className="text-emerald-700 dark:text-emerald-300">Correct: {w.correct}</div>
+                        <div className="text-slate-600 dark:text-slate-300">{w.explanation}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <button
+                    onClick={() => setSection('themes')}
+                    className="w-full min-h-[48px] rounded-xl bg-[#4C1D95] text-white font-semibold text-sm"
+                  >
+                    Continue to Themes →
+                  </button>
+                  {wrongAnswers.length > 0 && (
+                    <button
+                      onClick={() => setShowReviewMistakes((v) => !v)}
+                      className="w-full min-h-[44px] rounded-xl border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold text-sm"
+                    >
+                      {showReviewMistakes ? 'Hide mistakes' : `Review mistakes (${wrongAnswers.length})`}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setSection('analysis')}
+                    className="w-full min-h-[44px] rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 font-semibold text-sm"
+                  >
+                    View full study guide
+                  </button>
+                  <button
+                    onClick={() => setSection('menu')}
+                    className="w-full min-h-[42px] rounded-xl text-slate-600 dark:text-slate-400 font-semibold text-xs"
+                  >
+                    Back to {activeText.title}
+                  </button>
+                </div>
               </div>
             )}
           </div>

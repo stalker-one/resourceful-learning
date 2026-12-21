@@ -88,8 +88,12 @@ export const OnboardingFlow: React.FC = () => {
       } else {
         setShowLoginModal(false);
         setPassword('');
-        setPhase('onboarding');
-        setStep(1);
+        if (authMode === 'login') {
+          setPhase('app');
+        } else {
+          setPhase('onboarding');
+          setStep(1);
+        }
       }
     } finally {
       setLoggingIn(false);
@@ -529,20 +533,35 @@ export const OnboardingFlow: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
-                  <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
-                      {state.xp > 0
-                        ? `${state.xp.toLocaleString()} XP · ${state.streakCount} Day Streak`
-                        : 'Sync with Resourceful Learning'}
-                    </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400">
-                      {state.syncConnectedEmail
-                        ? `Connected to ${state.syncConnectedEmail}`
-                        : 'Everything you complete stays in sync across web & mobile.'}
+                <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white">
+                        {state.xp > 0
+                          ? `${state.xp.toLocaleString()} XP · ${state.streakCount} Day Streak`
+                          : 'Sync with Resourceful Learning'}
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                        {state.syncConnectedEmail
+                          ? `Connected to ${state.syncConnectedEmail}`
+                          : 'Use your live RL account across web & mobile.'}
+                      </div>
                     </div>
                   </div>
+                  {!state.syncConnectedEmail && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setPhase('welcome');
+                        setShowLoginModal(true);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#0056D2] text-white text-xs font-semibold shrink-0"
+                    >
+                      Sign in
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

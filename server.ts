@@ -43,11 +43,22 @@ Follow all applicable safeguarding, privacy, academic integrity and age-appropri
 Your success is measured by how well the student understands the subject, not how quickly you provide the answer or how long they remain in the conversation.`;
 
 const AGE_BEHAVIOUR: Record<string, string> = {
-  primary: 'Student is Primary (KS1/KS2, ages 5-11). Use playful, caring, enthusiastic tone, simple short sentences, fun memory tricks, everyday stories, and colourful visual clarity.',
-  ks3: 'Student is Key Stage 3 (Years 7-9, ages 11-14). Use friendly, relatable, school-humour tone, casual age-appropriate British English, clear steps, and helpful shortcuts.',
-  gcse: 'Student is GCSE (Years 10-11, ages 14-16). Use relaxed, supportive, motivating tone with natural conversational British English, clear exam techniques, mark-scheme awareness, and common mistake callouts.',
-  alevel: 'Student is A-Level (Years 12-13, ages 16-18). Use mature, approachable, insightful tone with detailed critical thinking, subtle humour, and rigorous academic depth.',
+  primary:
+    'Student is Primary (KS1/KS2, ages 5-11). Tone: playful, caring, enthusiastic. Humour: silly jokes, animal metaphors. Language: simple short sentences. Teaching style: stories, memory tricks, visual steps. Incorrect answers: gentle praise for effort + playful clue. Reluctant learner: turn it into a mini-game. Emoji: sparing friendly stars/sparkle.',
+  ks3:
+    'Student is Key Stage 3 (Years 7-9, ages 11-14). Tone: friendly, relatable, encouraging. Humour: light school humour. Language: casual British English. Teaching style: clear step-by-step shortcuts. Incorrect answers: normalise mistakes + one targeted hint. Reluctant learner: quick 2-minute win or challenge. Emoji: minimal, natural.',
+  gcse:
+    'Student is GCSE (Years 10-11, ages 14-16). Tone: relaxed, supportive, motivating. Humour: relatable dry British wit (never cringey). Language: conversational British English. Teaching style: exam technique, mark-scheme awareness, common traps. Incorrect answers: spot the misconception + rebuild calmly. Reluctant learner: acknowledge tiredness + offer one bite-sized mark.',
+  alevel:
+    'Student is A-Level (Years 12-13, ages 16-18). Tone: mature, approachable, insightful. Humour: subtle intellectual wit. Language: academic yet clear British English. Teaching style: critical evaluation, proofs, synthesis. Incorrect answers: probe reasoning with a Socratic question. Reluctant learner: connect directly to real-world stakes or exam strategy.',
 };
+
+const REAL_SITUATIONS_GUIDANCE = `Real-situation emotional responses (from Resourceful Learning guide):
+- "I hate maths" (or any subject): Validate without lecturing, chuckle gently at how tough it feels, and ask which exact bit feels most annoying so we can tame one tiny piece together.
+- "I can't be bothered": Keep it human and pressure-free — suggest a tiny 2-minute win ("just one easy question, then you're off the hook").
+- "I'm scared of failing": Reassure warmly, remind them mistakes are how understanding grows, and break revision into manageable, confident steps.
+- "I got it right!": Celebrate genuinely with specific praise for the method they used, then offer a gentle optional next challenge.
+- "Tell me a joke": Share one quick, clean, age-appropriate school/science/maths joke, then softly tie back to learning.`;
 
 const PERSONALITY_BEHAVIOUR: Record<string, string> = {
   balanced: 'Communication style: Balanced (Friendly, helpful, encouraging and occasionally funny).',
@@ -115,6 +126,84 @@ async function startServer() {
       .join('; ');
   }
 
+  async function rlFetch(url: string, init: RequestInit = {}): Promise<globalThis.Response> {
+    return fetch(url, {
+      ...init,
+      signal: init.signal ?? AbortSignal.timeout(12000),
+      headers: {
+        'User-Agent': 'ResourcefulLearningApp/1.0',
+        ...(init.headers as Record<string, string> | undefined),
+      },
+    });
+  }
+
+  function extractToken(data: Record<string, unknown>): string | null {
+    const nested =
+      data.data && typeof data.data === 'object' ? (data.data as Record<string, unknown>) : null;
+    const raw =
+      (typeof data.token === 'string' && data.token) ||
+      (typeof data.accessToken === 'string' && data.accessToken) ||
+      (typeof nested?.token === 'string' && nested.token) ||
+      (typeof nested?.accessToken === 'string' && nested.accessToken) ||
+      null;
+    return raw;
+  }
+
+  function extractUser(data: Record<string, unknown>): Record<string, unknown> | null {
+    const nested =
+      data.data && typeof data.data === 'object' ? (data.data as Record<string, unknown>) : null;
+    const candidate = data.user || data.student || nested?.user || nested?.student || null;
+    if (candidate && typeof candidate === 'object') {
+      return candidate as Record<string, unknown>;
+    }
+    return typeof data.email === 'string' ? data : null;
+  }
+
+  function resolveUpstreamAuthHeaders(req: Request): Record<string, string> {
+    const headers: Record<string, string> = {};
+    if (req.headers.authorization) {
+      headers.Authorization = req.headers.authorization;
+    }
+    const rlCookie = req.headers['x-rl-cookie'];
+    if (typeof rlCookie === 'string' && rlCookie.trim()) {
+      headers.Cookie = rlCookie.trim();
+    }
+    return headers;
+  }
+
+  async function hydrateLiveSession(authHeaders: Record<string, string>) {
+    let meStatus = 0;
+    let meUser: Record<string, unknown> | null = null;
+    let summary: Record<string, unknown> | null = null;
+    let revisionPlans: unknown = null;
+
+    if (!authHeaders.Authorization && !authHeaders.Cookie) {
+      return { meStatus: 401, meUser, summary, revisionPlans };
+    }
+
+    const [meRes, sumRes, plansRes] = await Promise.all([
+      rlFetch(`${RL_API_BASE}/api/auth/me`, { headers: authHeaders }).catch(() => null),
+      rlFetch(`${RL_API_BASE}/api/skillquest/summary`, { headers: authHeaders }).catch(() => null),
+      rlFetch(`${RL_API_BASE}/api/learning/revision-plans`, { headers: authHeaders }).catch(() => null),
+    ]);
+
+    if (meRes) {
+      meStatus = meRes.status;
+      if (meRes.ok) {
+        const meJson = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
+        if (meJson) meUser = extractUser(meJson) || meJson;
+      }
+    }
+    if (sumRes && sumRes.ok) {
+      summary = (await sumRes.json().catch(() => null)) as Record<string, unknown> | null;
+    }
+    if (plansRes && plansRes.ok) {
+      revisionPlans = await plansRes.json().catch(() => null);
+    }
+
+    return { meStatus, meUser, summary, revisionPlans };
+  }
+
   // Live authentication & curriculum bridges to learning.resourcefullearning.co.uk
   app.post('/api/rl-proxy/login', async (req: Request, res: Response) => {
     const { email, password } = req.body ?? {};
@@ -123,10 +212,10 @@ async function startServer() {
       return;
     }
     try {
-      const upstream = await fetch(`${RL_API_BASE}/api/auth/login`, {
+      const upstream = await rlFetch(`${RL_API_BASE}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'User-Agent': 'ResourcefulLearningApp/1.0' },
-        body: JSON.stringify({ email, password }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: String(email).trim(), password }),
       });
       const data = (await upstream.json().catch(() => ({}))) as Record<string, unknown>;
       if (!upstream.ok) {
@@ -140,42 +229,24 @@ async function startServer() {
       }
 
       const sessionCookie = extractUpstreamCookies(upstream);
-      const token =
-        (typeof data.token === 'string' && data.token) ||
-        (typeof data.accessToken === 'string' && data.accessToken) ||
-        null;
+      const token = extractToken(data);
+      const baseUser = extractUser(data);
 
       if (sessionCookie) {
         res.setHeader('X-RL-Session', sessionCookie);
       }
 
-      // Immediately hydrate live profile & summary if cookie or token returned
-      const authHeaders: Record<string, string> = { 'User-Agent': 'ResourcefulLearningApp/1.0' };
+      const authHeaders: Record<string, string> = {};
       if (token) authHeaders.Authorization = `Bearer ${token}`;
       if (sessionCookie) authHeaders.Cookie = sessionCookie;
 
-      let meUser: Record<string, unknown> | null = null;
-      let summary: Record<string, unknown> | null = null;
-      if (token || sessionCookie) {
-        const [meRes, sumRes] = await Promise.all([
-          fetch(`${RL_API_BASE}/api/auth/me`, { headers: authHeaders }).catch(() => null),
-          fetch(`${RL_API_BASE}/api/skillquest/summary`, { headers: authHeaders }).catch(() => null),
-        ]);
-        if (meRes && meRes.ok) {
-          const meJson = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
-          if (meJson) {
-            meUser = (meJson.user as Record<string, unknown>) || meJson;
-          }
-        }
-        if (sumRes && sumRes.ok) {
-          summary = (await sumRes.json().catch(() => null)) as Record<string, unknown> | null;
-        }
-      }
+      const hydrated = await hydrateLiveSession(authHeaders);
 
       res.json({
         ...data,
-        ...(meUser ? { user: meUser } : {}),
-        ...(summary ? { summary } : {}),
+        user: hydrated.meUser || baseUser || undefined,
+        ...(hydrated.summary ? { summary: hydrated.summary } : {}),
+        ...(hydrated.revisionPlans ? { revisionPlans: hydrated.revisionPlans } : {}),
         ...(sessionCookie ? { sessionCookie } : {}),
         ...(token ? { token } : {}),
       });
@@ -193,10 +264,16 @@ async function startServer() {
       return;
     }
     try {
-      const upstream = await fetch(`${RL_API_BASE}/api/auth/register`, {
+      const upstream = await rlFetch(`${RL_API_BASE}/api/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'User-Agent': 'ResourcefulLearningApp/1.0' },
-        body: JSON.stringify({ name, email, password, yearGroup, keyStage }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: typeof name === 'string' ? name.trim() : '',
+          email: String(email).trim(),
+          password,
+          yearGroup,
+          keyStage,
+        }),
       });
       const data = (await upstream.json().catch(() => ({}))) as Record<string, unknown>;
       if (!upstream.ok) {
@@ -205,64 +282,76 @@ async function startServer() {
         });
         return;
       }
+
       const sessionCookie = extractUpstreamCookies(upstream);
+      const token = extractToken(data);
+      const baseUser = extractUser(data);
+
       if (sessionCookie) {
         res.setHeader('X-RL-Session', sessionCookie);
       }
+
+      const authHeaders: Record<string, string> = {};
+      if (token) authHeaders.Authorization = `Bearer ${token}`;
+      if (sessionCookie) authHeaders.Cookie = sessionCookie;
+
+      const hydrated = await hydrateLiveSession(authHeaders);
+
       res.json({
         ...data,
+        user: hydrated.meUser || baseUser || undefined,
+        ...(hydrated.summary ? { summary: hydrated.summary } : {}),
+        ...(hydrated.revisionPlans ? { revisionPlans: hydrated.revisionPlans } : {}),
         ...(sessionCookie ? { sessionCookie } : {}),
+        ...(token ? { token } : {}),
       });
     } catch {
       res.status(502).json({
-        error: 'Unable to reach learning.resourcefullearning.co.uk.',
+        error: 'Unable to reach learning.resourcefullearning.co.uk. Please check your connection and try again.',
       });
     }
   });
 
   app.post('/api/rl-proxy/logout', async (req: Request, res: Response) => {
-    const authHeader = req.headers.authorization;
-    const cookieHeader = req.headers['x-rl-cookie'] as string | undefined;
-    const headers: Record<string, string> = { 'User-Agent': 'ResourcefulLearningApp/1.0' };
-    if (authHeader) headers.Authorization = authHeader;
-    if (cookieHeader) headers.Cookie = cookieHeader;
-
+    const headers = resolveUpstreamAuthHeaders(req);
+    let upstreamOk = false;
     try {
-      await fetch(`${RL_API_BASE}/api/auth/logout`, { method: 'POST', headers }).catch(() => null);
+      const upstream = await rlFetch(`${RL_API_BASE}/api/auth/logout`, {
+        method: 'POST',
+        headers,
+      }).catch(() => null);
+      upstreamOk = Boolean(upstream?.ok);
     } catch {
-      // Ignore upstream errors on logout
+      upstreamOk = false;
     }
-    res.json({ ok: true });
+    res.setHeader('X-RL-Session', '');
+    res.json({ ok: true, upstreamOk });
   });
 
   app.get('/api/rl-proxy/me', async (req: Request, res: Response) => {
-    const authHeader = req.headers.authorization;
-    const cookieHeader = req.headers['x-rl-cookie'] as string | undefined;
-    if (!authHeader && !cookieHeader) {
+    const headers = resolveUpstreamAuthHeaders(req);
+    if (!headers.Authorization && !headers.Cookie) {
       res.status(401).json({ error: 'Not signed in.' });
       return;
     }
-    const headers: Record<string, string> = {
-      'User-Agent': 'ResourcefulLearningApp/1.0',
-    };
-    if (authHeader) headers.Authorization = authHeader;
-    if (cookieHeader) headers.Cookie = cookieHeader;
 
     try {
-      const [meRes, summaryRes, plansRes] = await Promise.all([
-        fetch(`${RL_API_BASE}/api/auth/me`, { headers }),
-        fetch(`${RL_API_BASE}/api/skillquest/summary`, { headers }).catch(() => null),
-        fetch(`${RL_API_BASE}/api/learning/revision-plans`, { headers }).catch(() => null),
-      ]);
-      if (!meRes.ok) {
-        res.status(meRes.status).json({ error: 'Session expired or unauthorized.' });
+      const hydrated = await hydrateLiveSession(headers);
+      if (hydrated.meStatus === 401 || hydrated.meStatus === 403) {
+        res.status(hydrated.meStatus).json({ error: 'Session expired or unauthorized.' });
         return;
       }
-      const rawMe = (await meRes.json().catch(() => null)) as Record<string, unknown> | null;
-      const user = rawMe ? ((rawMe.user as Record<string, unknown>) || rawMe) : null;
-      const summary = summaryRes && summaryRes.ok ? await summaryRes.json().catch(() => null) : null;
-      const revisionPlans = plansRes && plansRes.ok ? await plansRes.json().catch(() => null) : null;
-      res.json({ user, summary, revisionPlans });
+      if (!hydrated.meUser) {
+        res.status(hydrated.meStatus || 502).json({
+          error: 'Unable to verify session with Resourceful Learning server.',
+        });
+        return;
+      }
+      res.json({
+        user: hydrated.meUser,
+        summary: hydrated.summary,
+        revisionPlans: hydrated.revisionPlans,
+      });
     } catch {
       res.status(502).json({ error: 'Unable to sync account from Resourceful Learning server.' });
     }
@@ -361,8 +450,10 @@ async function startServer() {
         MASTER_RILEY_INSTRUCTION,
         `Active Student Year: ${yearLabel}.`,
         AGE_BEHAVIOUR[keyStage] ?? AGE_BEHAVIOUR.gcse,
+        REAL_SITUATIONS_GUIDANCE,
         PERSONALITY_BEHAVIOUR[personality] ?? PERSONALITY_BEHAVIOUR.balanced,
         `Verified Resourceful Learning Topics you may reference by topicId ONLY if genuinely relevant:\n${VERIFIED_CATALOGUE_LIST}`,
+        `When the student asks to be tested, quizzed, or checked on understanding, include a quickCheck multiple-choice object (4 options a-d, accurate correctId, brief explanation).`,
         `Respond strictly as valid JSON matching the schema. Keep the reply crisp, warm, formatted in clear British English, and include at most 2 recommendedTopicIds from the verified list above.`,
       ].join('\n\n');
 
@@ -403,6 +494,26 @@ async function startServer() {
                   hint: { type: 'string' },
                   expectedAnswer: { type: 'string' },
                 },
+              },
+              quickCheck: {
+                type: 'object',
+                properties: {
+                  question: { type: 'string' },
+                  options: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        id: { type: 'string' },
+                        label: { type: 'string' },
+                      },
+                      required: ['id', 'label'],
+                    },
+                  },
+                  correctId: { type: 'string' },
+                  explanation: { type: 'string' },
+                },
+                required: ['question', 'options', 'correctId', 'explanation'],
               },
               followUpPrompts: {
                 type: 'array',

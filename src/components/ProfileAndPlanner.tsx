@@ -41,6 +41,17 @@ import {
   SubjectArtworkBadge,
 } from './RLArtwork';
 
+const AVATAR_CHOICES = [
+  { id: 'riley-blue', label: 'Riley', src: RL_ASSETS.rileyAvatar },
+  { id: 'riley-wave', label: 'Study Buddy', src: RL_ASSETS.rileyMascot },
+  { id: 'rl-globe', label: 'Classic RL', src: RL_ASSETS.icons.classic },
+  { id: 'rl-mascot', label: 'RL Mascot', src: RL_ASSETS.icons.mascot },
+  { id: 'rl-summer', label: 'Summer', src: RL_ASSETS.icons.summer },
+];
+
+const getAvatarSrc = (avatarId?: string) =>
+  AVATAR_CHOICES.find((a) => a.id === avatarId)?.src || RL_ASSETS.rileyAvatar;
+
 const AccountAuthDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { state, loginAccount, registerAccount } = useRLStore();
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -260,7 +271,7 @@ export const ProfileHubView: React.FC = () => {
       <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <SafeAssetImage
-            src={RL_ASSETS.rileyAvatar}
+            src={getAvatarSrc(state.profile.avatarId)}
             alt={profileLabel}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#0056D2]/20 shrink-0"
           />
@@ -493,6 +504,52 @@ export const ProfileHubView: React.FC = () => {
           Home Screen Widgets
         </h2>
         <div className="grid sm:grid-cols-2 gap-3">
+          {/* My Day Widget (PDF p.39) */}
+          <button
+            onClick={() => setOverlay({ type: 'planner' })}
+            className="p-4 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-950/30 dark:to-blue-950/30 border border-sky-200 dark:border-sky-800/50 text-left space-y-2"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0056D2] dark:text-sky-300">My Day</span>
+              <Calendar className="w-4 h-4 text-[#0056D2]" />
+            </div>
+            <div className="font-display font-extrabold text-lg text-[#0D1B3E] dark:text-white tabular-nums">
+              {todayTasksCount} {todayTasksCount === 1 ? 'task' : 'tasks'} today
+            </div>
+            <div className="text-xs text-slate-600 dark:text-slate-400">
+              {todayTasksCount > 0
+                ? state.plannerTasks.find((t) => t.date === getTodayIso() && !t.completed)?.title || 'Open planner'
+                : 'All caught up — tap to add a task'}
+            </div>
+          </button>
+
+          {/* Exam Countdown Widget (PDF p.39) */}
+          <button
+            onClick={() => setOverlay({ type: 'tool', toolId: 'exam-plan' })}
+            className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 border border-emerald-200 dark:border-emerald-800/50 text-left space-y-2"
+          >
+            {(() => {
+              const todayMs = new Date(`${getTodayIso()}T00:00:00`).getTime();
+              const nextExam = state.plannerTasks
+                .filter((t) => t.type === 'Exam' && !t.completed)
+                .sort((a, b) => a.date.localeCompare(b.date))[0];
+              const daysLeft = nextExam
+                ? Math.max(0, Math.round((new Date(`${nextExam.date}T00:00:00`).getTime() - todayMs) / 86400000))
+                : null;
+              return (
+                <>
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">Exam Countdown</div>
+                  <div className="font-display font-extrabold text-lg text-[#0D1B3E] dark:text-white tabular-nums">
+                    {daysLeft !== null ? `${daysLeft} days left` : 'Set exam date'}
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                    {nextExam ? nextExam.title : 'Tap to plan your upcoming exams'}
+                  </div>
+                </>
+              );
+            })()}
+          </button>
+
           <div className="p-4 rounded-2xl bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-950/30 dark:to-purple-950/30 border border-purple-200 dark:border-purple-800/50 space-y-2.5">
             <div className="text-xs font-bold text-purple-700 dark:text-purple-300">Brain Boost</div>
             <div className="font-bold text-sm text-[#0D1B3E] dark:text-white">
@@ -1441,6 +1498,30 @@ export const SettingsModal: React.FC = () => {
               </select>
             </div>
           </div>
+          <div className="space-y-2 pt-1">
+            <label className="block text-xs text-slate-500">Profile Avatar</label>
+            <div className="grid grid-cols-5 gap-2">
+              {AVATAR_CHOICES.map((av) => {
+                const active = (state.profile.avatarId || 'riley-blue') === av.id;
+                return (
+                  <button
+                    key={av.id}
+                    type="button"
+                    onClick={() => updateProfile({ avatarId: av.id })}
+                    className={`p-1 rounded-2xl border transition-colors ${
+                      active ? 'border-[#0056D2] bg-sky-50 dark:bg-sky-950/40' : 'border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <SafeAssetImage
+                      src={av.src}
+                      alt={av.label}
+                      className="w-11 h-11 rounded-full object-cover mx-auto"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Seasonal App Icon Personalisation (PDF p.2-3) */}
@@ -1567,21 +1648,68 @@ export const SettingsModal: React.FC = () => {
               Privacy Policy
             </a>
             <button
+              onClick={async () => {
+                setSyncingNow(true);
+                const ok = await syncAccountFromServer();
+                setSyncingNow(false);
+                setRestoreMsg(
+                  ok
+                    ? 'Subscription & account entitlements restored from Resourceful Learning.'
+                    : 'No active purchase session found. Sign in to restore your RL Premium plan.',
+                );
+              }}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            >
+              Restore Purchases
+            </button>
+            <button
               onClick={() => setShowDeleteConfirm(true)}
               className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold"
             >
-              Reset Session Data
+              Delete / Reset Account
             </button>
           </div>
           {restoreMsg && <p className="text-xs text-emerald-600 font-semibold">{restoreMsg}</p>}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
+            No ads or third-party tracking. AI responses follow UK safeguarding rules — use the Report button inside Ask Riley if any reply looks unsuitable.
+          </p>
+        </div>
+
+        {/* Open on Resourceful Learning Web (PDF p.48-52) */}
+        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 className="font-display font-bold text-base">Resourceful Learning Website</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Access full worksheets, calendar sync, parent/teacher tools and account deletion on the web.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: 'RL Dashboard', url: 'https://learning.resourcefullearning.co.uk/' },
+              { label: 'Skill Quest Web', url: 'https://learning.resourcefullearning.co.uk/skillquest' },
+              { label: 'Revision Calendar', url: 'https://learning.resourcefullearning.co.uk/calendar' },
+              { label: 'Safeguarding & Help', url: 'https://learning.resourcefullearning.co.uk/privacy-policy' },
+            ].map((link) => (
+              <a
+                key={link.label}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#0056D2] dark:text-sky-400 text-center"
+              >
+                {link.label} ↗
+              </a>
+            ))}
+          </div>
         </div>
 
         {showDeleteConfirm && (
           <div className="p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 space-y-3">
             <div className="font-bold text-sm text-rose-900 dark:text-rose-200">
-              Sign out and clear local progress?
+              Clear local data or permanently delete your account?
             </div>
-            <div className="flex gap-2">
+            <p className="text-xs text-rose-800/80 dark:text-rose-300/80">
+              Confirming clears this device’s saved data and signs you out. To permanently erase your cloud account, use the link below.
+            </p>
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-xs font-semibold"
@@ -1592,8 +1720,16 @@ export const SettingsModal: React.FC = () => {
                 onClick={resetAccount}
                 className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold"
               >
-                Confirm Reset
+                Sign out &amp; Reset Device
               </button>
+              <a
+                href="https://learning.resourcefullearning.co.uk/settings"
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 dark:text-rose-300 text-xs font-semibold"
+              >
+                Manage Cloud Deletion ↗
+              </a>
             </div>
           </div>
         )}

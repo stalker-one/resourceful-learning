@@ -5,6 +5,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  Clock,
   Eye,
   Flag,
   HelpCircle,
@@ -37,6 +38,8 @@ export const AskRileyView: React.FC = () => {
     setRileyPersonality,
     pushRileyMessages,
     clearRileyMessages,
+    loadRileyConversation,
+    deleteRileyConversation,
     queuedRileyPrompt,
     consumeQueuedRileyPrompt,
   } = useRLStore();
@@ -45,11 +48,13 @@ export const AskRileyView: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [showStyleModal, setShowStyleModal] = useState(false);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState('Inaccurate or confusing explanation');
   const [reportSent, setReportSent] = useState(false);
   const [practiceInputs, setPracticeInputs] = useState<Record<string, string>>({});
   const [practiceRevealed, setPracticeRevealed] = useState<Record<string, boolean>>({});
+  const [quickCheckPicked, setQuickCheckPicked] = useState<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
 
   const ks = state.profile.keyStage;
@@ -131,6 +136,7 @@ export const AskRileyView: React.FC = () => {
         keyTakeaway: data.keyTakeaway,
         workedExample: data.workedExample?.steps?.length ? data.workedExample : undefined,
         practiceQuestion: data.practiceQuestion?.prompt ? data.practiceQuestion : undefined,
+        quickCheck: data.quickCheck?.question && Array.isArray(data.quickCheck?.options) ? data.quickCheck : undefined,
         followUpPrompts: data.followUpPrompts,
         recommendedTopicIds: data.recommendedTopicIds,
       };
@@ -190,6 +196,13 @@ export const AskRileyView: React.FC = () => {
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
+            onClick={() => setShowHistoryModal(true)}
+            aria-label="Chat history"
+            className="min-w-[38px] min-h-[38px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+          >
+            <Clock className="w-4 h-4" />
+          </button>
+          <button
             onClick={() => setShowStyleModal(true)}
             aria-label="Riley style preferences"
             className="min-h-[38px] px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white inline-flex items-center gap-1"
@@ -209,6 +222,7 @@ export const AskRileyView: React.FC = () => {
             <button
               onClick={clearRileyMessages}
               aria-label="New chat"
+              title="Save & start new chat"
               className="min-w-[38px] min-h-[38px] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-rose-600"
             >
               <Trash2 className="w-4 h-4" />
@@ -386,6 +400,57 @@ export const AskRileyView: React.FC = () => {
                             <div className="text-emerald-700 dark:text-emerald-300 font-semibold">
                               Expected: {msg.practiceQuestion.expectedAnswer}
                             </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {msg.quickCheck && (
+                      <div className="p-3.5 rounded-2xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 space-y-2.5">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#0056D2] dark:text-sky-300">
+                          <HelpCircle className="w-3.5 h-3.5" />
+                          <span>Quick Check</span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-[#0D1B3E] dark:text-white">
+                          {msg.quickCheck.question}
+                        </p>
+                        <div className="space-y-1.5">
+                          {msg.quickCheck.options.map((opt) => {
+                            const chosen = quickCheckPicked[msg.id];
+                            const answered = Boolean(chosen);
+                            const isRight = opt.id === msg.quickCheck?.correctId;
+                            const isSelected = chosen === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                disabled={answered}
+                                onClick={() =>
+                                  setQuickCheckPicked((prev) => ({ ...prev, [msg.id]: opt.id }))
+                                }
+                                className={`w-full px-3 py-2 rounded-xl border text-left text-xs font-medium flex items-center gap-2 transition-colors ${
+                                  answered
+                                    ? isRight
+                                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
+                                      : isSelected
+                                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+                                      : 'border-slate-200 dark:border-slate-800 opacity-70'
+                                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-[#0056D2]'
+                                }`}
+                              >
+                                <span className="font-bold uppercase">{opt.id}.</span>
+                                <span>{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {quickCheckPicked[msg.id] && (
+                          <div className="text-xs text-slate-700 dark:text-slate-200 pt-1">
+                            <strong>
+                              {quickCheckPicked[msg.id] === msg.quickCheck.correctId
+                                ? 'Spot on!'
+                                : 'Good try — '}
+                            </strong>{' '}
+                            {msg.quickCheck.explanation}
                           </div>
                         )}
                       </div>
@@ -578,6 +643,57 @@ export const AskRileyView: React.FC = () => {
                   Submit Report
                 </button>
               </>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Chat History Modal (PDF p.27-28) */}
+      {showHistoryModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md max-h-[82dvh] touch-scroll bg-white dark:bg-slate-900 rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-lg text-[#0D1B3E] dark:text-white">
+                Chat History
+              </h3>
+              <button onClick={() => setShowHistoryModal(false)} className="p-1.5">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {(state.rileyHistory || []).length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
+                No previous chats saved yet. Start a new chat to archive your current conversation here.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {(state.rileyHistory || []).map((conv) => (
+                  <div
+                    key={conv.id}
+                    className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
+                  >
+                    <button
+                      onClick={() => {
+                        loadRileyConversation(conv.id);
+                        setShowHistoryModal(false);
+                      }}
+                      className="text-left flex-1 min-w-0"
+                    >
+                      <div className="font-semibold text-sm text-[#0D1B3E] dark:text-white truncate">
+                        {conv.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {conv.messages.length} messages · {new Date(conv.updatedAt).toLocaleDateString()}
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => deleteRileyConversation(conv.id)}
+                      aria-label="Delete chat"
+                      className="p-2 text-slate-400 hover:text-rose-600 shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>

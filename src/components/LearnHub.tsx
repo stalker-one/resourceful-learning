@@ -218,16 +218,23 @@ export const LearnHub: React.FC = () => {
 };
 
 export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectId }) => {
-  const { state, liveCurriculum, resolvedSubjects, setOverlay } = useRLStore();
+  const { state, liveCurriculum, resolvedSubjects, setOverlay, askRileyWithPrompt } = useRLStore();
   const [searchTerm, setSearchTerm] = useState('');
+  const [unitFilter, setUnitFilter] = useState<'all' | 'in_progress' | 'completed'>('all');
   const [showAllLiveUnits, setShowAllLiveUnits] = useState(false);
   const subject = resolvedSubjects.find((s) => s.id === subjectId) || resolvedSubjects[0];
-  const units = UNITS.filter(
-    (u) =>
-      u.subjectId === subject.id &&
-      (u.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        u.description.toLowerCase().includes(searchTerm.toLowerCase())),
-  );
+  const units = UNITS.filter((u) => {
+    if (u.subjectId !== subject.id) return false;
+    const matchesSearch =
+      u.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      u.description.toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (unitFilter === 'all') return true;
+    const uTopics = TOPICS.filter((t) => t.unitId === u.id);
+    const doneCount = uTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
+    if (unitFilter === 'completed') return uTopics.length > 0 && doneCount === uTopics.length;
+    return doneCount < uTopics.length;
+  });
   const liveSubj = liveCurriculum.subjects.find(
     (ls) => ls.key.toLowerCase() === subject.id.toLowerCase() || (subject.id === 'maths' && ls.key === 'math'),
   );
@@ -316,7 +323,19 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
         )}
 
         <div className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">Units</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-bold text-[#0D1B3E] dark:text-white">Units</h2>
+            <select
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value as 'all' | 'in_progress' | 'completed')}
+              aria-label="Filter units"
+              className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-[#0D1B3E] dark:text-white"
+            >
+              <option value="all">All units</option>
+              <option value="in_progress">In progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
           {units.map((unit) => {
             const unitTopics = TOPICS.filter((t) => t.unitId === unit.id);
             const done = unitTopics.filter((t) => state.topicProgress[t.id]?.quiz).length;
@@ -370,11 +389,21 @@ export const SubjectOverviewModal: React.FC<{ subjectId: string }> = ({ subjectI
               {(showAllLiveUnits ? liveUnits : liveUnits.slice(0, 10)).map((lu) => (
                 <button
                   key={lu.id}
-                  onClick={() =>
-                    firstTopic
-                      ? setOverlay({ type: 'topic', topicId: firstTopic.id })
-                      : setOverlay({ type: 'search', initialQuery: lu.name })
-                  }
+                  onClick={() => {
+                    const cleanName = lu.name.replace(/^\d+\.\s*/, '').toLowerCase();
+                    const matched = subjectTopics.find(
+                      (t) =>
+                        t.title.toLowerCase().includes(cleanName) ||
+                        cleanName.includes(t.title.toLowerCase().split(' ')[0]),
+                    );
+                    if (matched) {
+                      setOverlay({ type: 'topic', topicId: matched.id });
+                    } else {
+                      askRileyWithPrompt(
+                        `Walk me through "${lu.name}" in ${subject.name} for ${state.profile.yearGroup} with a quick example.`,
+                      );
+                    }
+                  }}
                   className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40"
                 >
                   <span className="text-xs sm:text-sm font-medium text-[#0D1B3E] dark:text-slate-200 truncate">
