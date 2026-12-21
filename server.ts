@@ -6,6 +6,7 @@ import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
+import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -636,6 +637,86 @@ async function startServer() {
       timestamp: new Date().toISOString(),
     });
     res.json({ ok: true, reportId: safetyReports[safetyReports.length - 1].id });
+  });
+
+  // Same-origin mobile wrapper for MegaMind so desktop previews also display the exact unity-mobile view
+  const MEGAMIND_ORIGIN = 'https://smartspsgames.co.uk/megamind/';
+  app.use('/api/megamind-mobile', async (req: Request, res: Response) => {
+    try {
+      const urlPathOnly = req.originalUrl.split('?')[0];
+      if (urlPathOnly === '/api/megamind-mobile') {
+        res.redirect(302, '/api/megamind-mobile/');
+        return;
+      }
+      const rawSubPath = (req.path || '/').replace(/^\/+/, '');
+      if (rawSubPath.includes('..') || rawSubPath.includes('\\')) {
+        res.status(400).send('Invalid path');
+        return;
+      }
+      const targetUrl = new URL(rawSubPath || 'index.html', MEGAMIND_ORIGIN);
+      if (!targetUrl.href.startsWith(MEGAMIND_ORIGIN)) {
+        res.status(400).send('Invalid target');
+        return;
+      }
+
+      const isIndex = rawSubPath === '' || rawSubPath === 'index.html';
+      const upstream = await fetch(targetUrl.href, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+        },
+        signal: AbortSignal.timeout(60000),
+      });
+
+      if (!upstream.ok) {
+        res.status(upstream.status).send(`Upstream error (${upstream.status})`);
+        return;
+      }
+
+      if (isIndex) {
+        let html = await upstream.text();
+        html = html.replace(
+          /if\s*\([^)]*navigator\.userAgent[^)]*\)\s*container\.className\s*=\s*["']unity-mobile["'];?/,
+          'container.className = "unity-mobile";'
+        );
+        // Ensure full-bleed mobile viewport even when opened in desktop preview
+        html = html.replace(
+          '</head>',
+          '<style>html,body,#unity-container{width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;left:0!important;top:0!important;transform:none!important;box-shadow:none!important;}#bubbles{display:none!important;}</style></head>'
+        );
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.send(html);
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type');
+      if (contentType) {
+        res.setHeader('Content-Type', contentType);
+      } else if (rawSubPath.endsWith('.wasm.unityweb')) {
+        res.setHeader('Content-Type', 'application/wasm');
+      } else if (rawSubPath.endsWith('.js.unityweb') || rawSubPath.endsWith('.js')) {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      } else if (rawSubPath.endsWith('.css')) {
+        res.setHeader('Content-Type', 'text/css; charset=utf-8');
+      } else {
+        res.setHeader('Content-Type', 'application/octet-stream');
+      }
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      Readable.fromWeb(upstream.body as unknown as import('stream/web').ReadableStream).pipe(res);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to load MegaMind game.';
+      if (!res.headersSent) {
+        res.status(502).send(msg);
+      } else {
+        res.end();
+      }
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

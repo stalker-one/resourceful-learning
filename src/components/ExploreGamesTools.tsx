@@ -1,13 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  ExternalLink,
   Gamepad2,
   Lock,
-  Maximize2,
-  RotateCcw,
   Shuffle,
   Trophy,
   Users,
@@ -440,9 +437,8 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
   const [buzzScore, setBuzzScore] = useState(0);
   const [buzzFeedback, setBuzzFeedback] = useState('');
 
-  const [mmReloadKey, setMmReloadKey] = useState(0);
   const [mmLoading, setMmLoading] = useState(true);
-  const mmContainerRef = useRef<HTMLDivElement>(null);
+  const [mmSrc, setMmSrc] = useState(MEGAMIND_GAME_URL);
 
   const [puzzleIdx, setPuzzleIdx] = useState(0);
   const puzzle = WORD_SHIFT_PUZZLES[puzzleIdx];
@@ -455,17 +451,16 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
     if (gameId !== 'megamind') return;
     setMmLoading(true);
     awardUniqueXp(`game:megamind:${new Date().toISOString().slice(0, 10)}`, 20);
-  }, [gameId]);
 
-  const handleFullscreen = () => {
-    const el = mmContainerRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => {});
-    } else {
-      void el.requestFullscreen?.().catch(() => {});
-    }
-  };
+    const isNativeApp = Boolean(
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+    const isMobileUA = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    // Real mobile devices & native Capacitor apps automatically activate unity-mobile directly;
+    // desktop web previews route through /api/megamind-mobile/ to force the exact same original mobile view.
+    setMmSrc(isNativeApp || isMobileUA ? MEGAMIND_GAME_URL : '/api/megamind-mobile/');
+  }, [gameId]);
 
   const speakWord = (w: string) => {
     if ('speechSynthesis' in window) {
@@ -476,87 +471,38 @@ export const GamePlayerModal: React.FC<{ gameId: 'buzz-off' | 'megamind' | 'word
     }
   };
 
-  // Dedicated full-viewport live MegaMind player (https://smartspsgames.co.uk/megamind/)
+  // Exact original full-bleed mobile MegaMind view (no extra top/bottom bars)
   if (gameId === 'megamind') {
     return (
-      <div
-        ref={mmContainerRef}
-        className="fixed inset-0 z-50 bg-[#071636] flex flex-col pt-safe pb-safe"
-      >
-        <div className="px-3 py-2.5 bg-[#0A1F4D] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              onClick={() => setOverlay({ type: 'none' })}
-              aria-label="Back to app"
-              className="min-w-[40px] min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div className="min-w-0">
-              <div className="font-display font-bold text-sm sm:text-base text-white leading-tight truncate">
-                RL MegaMind
-              </div>
-              <div className="text-[10px] text-sky-200 truncate">
-                smartspsgames.co.uk/megamind
-              </div>
-            </div>
-          </div>
+      <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full sm:max-w-[430px] z-50 bg-[#1b1148] overflow-hidden sm:shadow-2xl">
+        <button
+          onClick={() => setOverlay({ type: 'none' })}
+          aria-label="Back to app"
+          className="absolute top-[max(0.65rem,env(safe-area-inset-top,0px))] left-[max(0.65rem,env(safe-area-inset-left,0px))] z-20 w-10 h-10 rounded-full bg-[#2a1280]/70 hover:bg-[#2a1280]/90 backdrop-blur-md border-2 border-white/80 text-white shadow-md flex items-center justify-center active:scale-95 transition"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => {
-                setMmLoading(true);
-                setMmReloadKey((k) => k + 1);
-              }}
-              aria-label="Reload game"
-              title="Reload game"
-              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleFullscreen}
-              aria-label="Fullscreen"
-              title="Fullscreen"
-              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-            <a
-              href={MEGAMIND_GAME_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Open in browser"
-              title="Open in browser"
-              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </a>
+        {mmLoading && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#1b1148] text-white gap-3 pointer-events-none">
+            <SafeAssetImage
+              src={RL_ASSETS.megamindBanner}
+              alt="RL MegaMind"
+              className="w-40 h-24 rounded-2xl object-cover shadow-lg ring-2 ring-white/25"
+            />
+            <div className="font-display font-bold text-base">Loading MegaMind...</div>
           </div>
-        </div>
+        )}
 
-        <div className="relative flex-1 w-full bg-[#071636] overflow-hidden">
-          {mmLoading && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#071636] text-white gap-3 pointer-events-none">
-              <SafeAssetImage
-                src={RL_ASSETS.megamindBanner}
-                alt="RL MegaMind"
-                className="w-40 h-24 rounded-2xl object-cover shadow-lg"
-              />
-              <div className="font-display font-bold text-base">Loading RL MegaMind...</div>
-              <div className="text-xs text-sky-200">Connecting to live game</div>
-            </div>
-          )}
-          <iframe
-            key={mmReloadKey}
-            src={MEGAMIND_GAME_URL}
-            title="RL MegaMind Game"
-            allow="autoplay; fullscreen; accelerometer; gyroscope; clipboard-write"
-            allowFullScreen
-            onLoad={() => setMmLoading(false)}
-            className="w-full h-full border-0 block bg-[#071636]"
-          />
-        </div>
+        <iframe
+          key={mmSrc}
+          src={mmSrc}
+          title="MegaMind"
+          allow="autoplay; fullscreen; accelerometer; gyroscope; screen-wake-lock"
+          allowFullScreen
+          onLoad={() => setMmLoading(false)}
+          className="w-full h-full border-0 block bg-[#1b1148]"
+        />
       </div>
     );
   }
